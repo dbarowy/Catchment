@@ -49,10 +49,9 @@
 %--------------------------------------------------------------------------------------------------------- 
   
 % DON'T CHANGE ANYTHING ABOVE HERE   
- 
 % Edit below as instructed  
    
-\title{SnappyLanguageName Language Specification} % Replace SnappyLanguageName with your project's name 
+\title{Catchment Language Specification} % Replace SnappyLanguageName with your project's name 
   
 \author{Partner One \and Parnter Two} % Replace these with real partner names.   
  
@@ -62,27 +61,143 @@
   
 \subsection*{Introduction}   
  
-\todo[inline]{Delete this TODO and replace with 2+ paragraphs.}  
+Towns must decide where to put clinics, schools, and other services, and these choices decide how far people travel for care or for school. Free web tools can show how far you can travel from one place. But comparing several sites, counting how many people each one serves, and testing ``what if'' plans usually needs professional mapping software like QGIS or ArcGIS, and the skills to use it. Catchment makes this easier. A user writes a short program that lists the sites, obstacles, and questions. Catchment then draws a map of which site serves each area and prints a report, such as how many people each site serves and who would switch to a new site.
+
+A planning question is really a list of facts and questions. The facts are the sites, their sizes, and the obstacles. The questions are things like ``what if we add a new clinic here?'' A small language lets people write these down directly, one short line each, without knowing how to program. Writing a plan as a program also has three benefits. First, it is easy to test a new idea. You change one line and run the program again. Second, it is easy to compare and share plans. Each plan is a small text file that anyone can read to see exactly what it assumes. Third, it is easy to update results. When the population data changes, the same program runs again and gives new answers.
    
 \subsection*{Design Principles} 
   
-\todo[inline]{Delete this TODO and replace with 1+ paragraphs.}   
+Catchment is designed around the idea that users should focus on the planning problem, not the technical details of solving it. Its syntax should be readable and close to everyday language, so that someone with knowledge of a planning problem can describe it without needing extensive programming experience. For example, a user should be able to write
+\begin{Verbatim}[xleftmargin=2em]
+ADD clinic A AT (5, 5)
+\end{Verbatim}
+rather than manually create map objects or write calculations to determine which areas are closest to the clinic.
+
+The language follows a declarative approach. Users describe what exists in an area and what they want to investigate, while Catchment handles the calculations and presentation of results. It should also encourage experimentation. Adding a new location or changing an existing one should require only a small change to the program, making it easy to compare different planning scenarios. Finally, Catchment prioritizes visual results alongside numerical ones. Maps help users see the geographic distribution of services, while reports provide numbers that make different scenarios easier to compare. The goal is to make spatial planning understandable, repeatable, and accessible without hiding the assumptions behind the results.
  
 \subsection*{Examples}  
    
-\todo[inline]{Delete this TODO and replace with 3+ examples and accompanying descriptions.} 
+\textbf{Example 1. A small made-up town.} This is the simplest kind of program. It uses a small grid and made-up population, so it is good for testing.
+\begin{Verbatim}[xleftmargin=2em]
+GRID 40 BY 30
+POPULATION 10 PER CELL
+
+ADD site A AT (5, 5)
+ADD site B AT (30, 8)
+
+DISPLAY results ON MAP
+\end{Verbatim}
+Catchment colors each square by the site that serves it and shows the lake in gray. It then adds site D and reports how many people would switch to it.
+
+\medskip
+\textbf{Example 2. A made-up town with hospitals.} This program places three hospitals on a small grid, treats a lake as an area people cannot travel through, and tests one possible new hospital.
+\begin{Verbatim}[xleftmargin=2em]
+GRID 40 BY 30
+POPULATION 10 PER CELL
+
+ADD hospital Riverside AT (5, 5)
+ADD hospital Hilltop AT (30, 8)
+ADD hospital Lakeside AT (20, 25)
+
+BLOCK lake AT (18, 14) RADIUS 4
+
+WHAT IF ADD hospital Northside AT (25, 18)
+COMPARE people_served
+
+DISPLAY results ON MAP
+\end{Verbatim}
+Catchment colors each square by the hospital that serves it and shows the lake in gray. It then adds hospital Northside and reports how many people would switch to it.
+
+\medskip
+\textbf{Example 3. Schools in Berkshire County, Massachusetts.}
+\begin{Verbatim}[xleftmargin=2em]
+AREA FROM (42.03, -73.51) TO (42.75, -73.00)
+CELL SIZE 500 m
+
+LOAD population FROM "berkshire.csv"
+
+ADD school Pittsfield AT (42.45, -73.25)
+ADD school GreatBarrington AT (42.19, -73.36)
+
+BLOCK Greylock AT (42.64, -73.17) RADIUS 3 km
+
+FIND neighborhoods
+WHERE population > 5000
+AND distance_to(schools) > 20 km
+
+WHAT IF ADD school NorthAdams AT (42.70, -73.11)
+WHAT IF ADD school Williamstown AT (42.71, -73.20)
+
+COMPARE people WHERE distance_to(schools) <= 20 km
+
+DISPLAY results ON MAP
+\end{Verbatim}
+Catchment shows which school serves each part of the county and finds crowded neighborhoods that are far from any school. Mount Greylock is treated as a blocked area. It then compares two places for a new school.
   
 \subsection*{Language Concepts}   
  
-\todo[inline]{Delete this TODO and replace with 1+ paragraphs.}  
+Catchment is built around representing the relationship between people, places, and access to public services. Its basic elements include geographic areas, coordinates, distances, population data, service locations, and physical obstacles. These elements are combined through commands that allow users to describe a region, define where services are located, and specify which areas they can reach. Users can then ask questions about the distribution of services, identify underserved areas, and explore how changing a location or adding a new service might affect the population. By combining geographic information with filtering, scenario testing, and comparison, Catchment turns a collection of locations and data into a tool for exploring real-world planning decisions.
    
 \subsection*{Formal Syntax} 
   
-\todo[inline]{Delete this TODO and replace with BNF.}   
+Catchment programs begin by defining the geographic space being studied. Users can define a space using either \texttt{GRID}, followed by its dimensions, or \texttt{AREA}, followed by two coordinate pairs representing its geographic boundaries (latitude and longitude). When using real geographic coordinates, users also specify the distance represented by each cell, such as 500 meters, to determine the level of detail of the analysis. Population can be defined as a fixed number of people per cell using \texttt{POPULATION} or loaded from an external data file using \texttt{LOAD}.
+
+Within the defined area, users can add service locations using \texttt{ADD}, followed by the type of service, a name, and its coordinates. For example, a user can add several hospitals or schools, each with its own name and location. Users can also define obstacles using \texttt{BLOCK}, followed by a name, coordinates, and an approximate radius. These obstacles represent areas that people cannot travel through or that should otherwise be excluded from the analysis.
+
+To investigate specific parts of an area, users can use \texttt{FIND} followed by the type of area they want to identify, such as neighborhoods, and specify conditions using \texttt{WHERE}. Conditions can involve population size and distance from the nearest service location, and multiple conditions can be combined using \texttt{AND}. Users can also test alternative plans using \texttt{WHAT IF}, followed by a proposed change, such as adding a new hospital at specified coordinates. \texttt{COMPARE} then allows users to evaluate the results of different proposed changes using measures such as the number of people served or the number of people within a specified distance of a service. Finally, \texttt{DISPLAY} specifies how the results should be presented, including maps showing service coverage and reports containing numerical summaries.
  
 \subsection*{Semantics}  
    
-\todo[inline]{Delete this TODO and replace with as much text as is needed.} 
+\textbf{Primitive values}
+\begin{itemize}
+  \item Numbers: 40, 5000
+  \item Distances: number + unit, e.g.\ 500 m, 20 km (stored in meters)
+  \item Coordinates: grid cells (5, 5) or latitude/longitude (42.45, -73.25)
+  \item Names: labels for sites and obstacles, e.g.\ Pittsfield
+  \item Service types: clinic, hospital, school; the plural (hospitals) means all sites of that type
+  \item File names: quoted text, e.g.\ \texttt{"berkshire.csv"}
+\end{itemize}
+
+\textbf{Combining forms}
+\begin{itemize}
+  \item Declarations build the world. \texttt{GRID}/\texttt{AREA} makes a grid of cells, \texttt{POPULATION}/\texttt{LOAD} fills it with people, \texttt{ADD} places a site, and \texttt{BLOCK} marks a circle of cells as impassable.
+  \item Conditions compare a measure with a value (\texttt{distance\_to(schools) > 20 km}) and are joined with \texttt{AND}.
+  \item Scenarios: each \texttt{WHAT IF} is the base plan plus one change. Scenarios are independent and don't stack.
+  \item Questions: \texttt{FIND} and \texttt{COMPARE} apply a condition and summarize the result, and \texttt{DISPLAY} chooses the output.
+\end{itemize}
+A program is a list of these statements. Internally it is stored as a tree of statements, and the world is a 2D array of cells. Each cell holds its population, a blocked flag, and its nearest site.
+
+\textbf{Evaluation}
+\begin{enumerate}
+  \item Parse the text. Syntax errors are reported with their line number.
+  \item Build the world from all declarations, so their order doesn't matter. Catchment checks for errors such as a site outside the area or inside a blocked zone.
+  \item Compute catchments. Distance spreads outward from every site cell by cell, going around blocked cells. Each cell belongs to the site that reaches it first.
+  \item Answer questions. \texttt{FIND} groups neighboring matching cells into neighborhoods. Each \texttt{WHAT IF} reruns step 3 on a copy of the world. \texttt{COMPARE} reports each scenario next to the base plan.
+  \item Display the results.
+\end{enumerate}
+
+\textbf{Input and output.}
+\begin{itemize}
+  \item Input: the program file, plus any CSV or image it names. There is no interactive input.
+  \item Output: a text report printed to the screen and a map image (\texttt{map.png}, plus one map per scenario) that colors each cell by the site serving it.
+\end{itemize}
+
+\textbf{Example scenario}
+\begin{Verbatim}[xleftmargin=2em]
+WHAT IF ADD school NorthAdams AT (42.70, -73.11)
+WHAT IF ADD school Williamstown AT (42.71, -73.20)
+COMPARE people WHERE distance_to(schools) <= 20 km
+\end{Verbatim}
+The report would then include a table like this (the numbers are made up):
+\begin{Verbatim}[xleftmargin=2em]
+COMPARE: people within 20 km of a school
+Scenario                 People    Change
+Base plan                98,400    ---
++ NorthAdams            112,900    +14,500
++ Williamstown          109,300    +10,900
+Best option: NorthAdams
+\end{Verbatim}
+14,500 more people now live within 20 km of some schools. Before NorthAdams was added they were farther than 20 km from every school, and now they are within 20 km of one.
   
 % DO NOT DELETE ANYTHING BELOW THIS LINE   
 \end{document} 
