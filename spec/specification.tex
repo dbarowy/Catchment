@@ -85,7 +85,7 @@ POPULATION 10 PER CELL
 ADD site A AT (5, 5)
 ADD site B AT (30, 8)
 
-DISPLAY results ON MAP
+DISPLAY
 \end{Verbatim}
 Catchment colors each square by the site that serves it and shows the lake in gray. It then adds site D and reports how many people would switch to it.
 
@@ -104,7 +104,7 @@ BLOCK lake AT (18, 14) RADIUS 4
 WHAT IF ADD hospital Northside AT (25, 18)
 COMPARE people_served
 
-DISPLAY results ON MAP
+DISPLAY
 \end{Verbatim}
 Catchment colors each square by the hospital that serves it and shows the lake in gray. It then adds hospital Northside and reports how many people would switch to it.
 
@@ -130,7 +130,7 @@ WHAT IF ADD school Williamstown AT (42.71, -73.20)
 
 COMPARE people WHERE distance_to(schools) <= 20 km
 
-DISPLAY results ON MAP
+DISPLAY
 \end{Verbatim}
 Catchment shows which school serves each part of the county and finds crowded neighborhoods that are far from any school. Mount Greylock is treated as a blocked area. It then compares two places for a new school.
   
@@ -139,13 +139,34 @@ Catchment shows which school serves each part of the county and finds crowded ne
 Catchment is built around representing the relationship between people, places, and access to public services. Its basic elements include geographic areas, coordinates, distances, population data, service locations, and physical obstacles. These elements are combined through commands that allow users to describe a region, define where services are located, and specify which areas they can reach. Users can then ask questions about the distribution of services, identify underserved areas, and explore how changing a location or adding a new service might affect the population. By combining geographic information with filtering, scenario testing, and comparison, Catchment turns a collection of locations and data into a tool for exploring real-world planning decisions.
    
 \subsection*{Formal Syntax} 
+
+Primitives and Combining forms may be separated by any amount of whitespace, including newlines. Whitespace is not shown in the rules.
+
+\begin{Verbatim}[xleftmargin=2em]
+
+<program>    ::= <statement> 
+               | <statement> <program>
+
+<statement>  ::= <grid>
+               | <population>
+               | <add>
+               | <display>
+
+<grid>       ::= "GRID" <number> "BY" <number>
+<population> ::= "POPULATION" <number> "PER"␣"CELL"
+<add>        ::= "ADD" <type> <name> "AT" <coord>
+<display>    ::= "DISPLAY"
+
+<coord>      ::= "(" <number> "," <number> ")"
+<type>       ::= "site" | "clinic" | "hospital" | "school"
+<name>       ::= <letter>+
+<letter>     ::=  a | ... | z | A | ... | Z
+<number>     ::= <digit>+
+<digit>      ::= 1 | 2 | ... | 9
+
+\end{Verbatim}
   
-Catchment programs begin by defining the geographic space being studied. Users can define a space using either \texttt{GRID}, followed by its dimensions, or \texttt{AREA}, followed by two coordinate pairs representing its geographic boundaries (latitude and longitude). When using real geographic coordinates, users also specify the distance represented by each cell, such as 500 meters, to determine the level of detail of the analysis. Population can be defined as a fixed number of people per cell using \texttt{POPULATION} or loaded from an external data file using \texttt{LOAD}.
 
-Within the defined area, users can add service locations using \texttt{ADD}, followed by the type of service, a name, and its coordinates. For example, a user can add several hospitals or schools, each with its own name and location. Users can also define obstacles using \texttt{BLOCK}, followed by a name, coordinates, and an approximate radius. These obstacles represent areas that people cannot travel through or that should otherwise be excluded from the analysis.
-
-To investigate specific parts of an area, users can use \texttt{FIND} followed by the type of area they want to identify, such as neighborhoods, and specify conditions using \texttt{WHERE}. Conditions can involve population size and distance from the nearest service location, and multiple conditions can be combined using \texttt{AND}. Users can also test alternative plans using \texttt{WHAT IF}, followed by a proposed change, such as adding a new hospital at specified coordinates. \texttt{COMPARE} then allows users to evaluate the results of different proposed changes using measures such as the number of people served or the number of people within a specified distance of a service. Finally, \texttt{DISPLAY} specifies how the results should be presented, including maps showing service coverage and reports containing numerical summaries.
- 
 \subsection*{Semantics}  
    
 \textbf{Primitive values}
