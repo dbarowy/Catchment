@@ -1,0 +1,16 @@
+-TODO
+- order or declaration- eg. decide what to do when a grid and population is declared later in te program.
+- population is a single value for now. when we are LOAD funtionality , we can create an array/list?? 
+- site is restricted to school, hospital, and clinic for now
+- add error checks- missing grid/ a site outside the grid etc... 
+- decide how to calulate distance from site. (now, vs when we introduce blocks.) and how to handle ties
+
+DECISIONS-
+- 4 directional step count, up down right left rather than stright line becaue it will bemore practicle
+- check errors- Grid: GRID must be present. Width and height must be greater than 0.
+                Population: POPULATION must be present.
+                Sites: there must be at least one site, because otherwise no cell has a nearest site. Every site must be inside the grid, which means 0 ≤ x < width and 0 ≤ y < height.
+
+questions :
+- how to do this in a repl- since i parse the whole program before evaluating. 
+- should we decribe the minimal project prototype is doing(since it is different from the final project)
