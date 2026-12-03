@@ -1,6 +1,7 @@
 module Evaluator
 
 open AST
+open System.Threading.Tasks.Dataflow
 
 type Site = { Kind: string; Name: string; Pos: int * int }
 
@@ -8,15 +9,31 @@ type World = { Width: int; Height: int; PopPerCell: int; Sites: Site list }
 
 let emptyWorld : World = { Width = 0; Height = 0; PopPerCell = 0; Sites = [] }
 
-let applyStatement (world: World) (stmt: Statement) : World =
+let fail msg: World option =
+    printfn "Error: %s" msg
+    None
+let applyStatement (world: World) (stmt: Statement) : World option=
     match stmt with
-    | Grid (w, h) -> { world with Width = w; Height = h }
-    | Population n -> { world with PopPerCell = n }
-    | Add (kind, name, pos) ->
-        { world with Sites = world.Sites @ [ { Kind = kind; Name = name; Pos = pos } ] }
-    | Display -> world
+    | Grid (w, h) ->
+        if world.Width <> 0 then fail "GRID can only be set once"
+        elif w<= 0|| h<= 0 then fail "grid size must be positive"
+        elif w > 200 || h > 200 then fail " grid can be at most 200 by 200"
 
-let buildWorld (prog: Program) : World = List.fold applyStatement emptyWorld prog
+        else Some { world with Width = w; Height = h }
+    | Population n -> Some { world with PopPerCell = n }
+    | Add (kind, name, pos) ->
+        Some { world with Sites = world.Sites @ [ { Kind = kind; Name = name; Pos = pos } ] }
+    | Display -> Some world
+
+let rec applyAll (world: World) (prog: Program) : World option =
+    match prog with
+    | [] -> Some world
+    | stmt :: rest ->
+        match applyStatement world stmt with
+        | None -> None                     // stop at first error
+        | Some world' -> applyAll world' rest
+
+let buildWorld (prog: Program) : World option = applyAll emptyWorld prog
 
 let computeCatchments (world: World) : int[,] =
     let dist (x1, y1) (x2, y2) = abs (x1 - x2) + abs (y1 - y2)

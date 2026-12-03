@@ -19,18 +19,21 @@ let rec repl (world: World) : unit =
     |"" -> repl world
     |line -> 
         match parse line with 
-        |None -> 
-            printfn "Invalid Input"
+        |Some prog->
+            match applyAll world prog with
+            |None -> 
+                repl world
+            |Some world' ->
+                // printf "%A\n" prog
+                // printf "%A\n" world
+                if List.contains Display prog then
+                    match report world' with 
+                    | [] -> printfn "No sites yet"
+                    | lines -> printLines lines
+                repl world' 
+        |None ->
+            printfn "Invalid input"
             repl world
-        |Some prog ->
-            printf "%A\n" prog
-            printf "%A\n" world
-            let world' = List.fold applyStatement world prog
-            if List.contains Display prog then
-                match report world' with 
-                | [] -> printfn "No sites yet"
-                | lines -> printLines lines
-            repl world' 
 
 [<EntryPoint>]
 let main args =
@@ -44,12 +47,12 @@ let main args =
         let text = IO.File.ReadAllText args[0]
         match parse text with
         | Some prog ->
-            printfn "%A" prog
-            let world = buildWorld prog
-            printfn "%A" world
-            if List.contains Display prog then
-                printLines (report world)
-            0
+            match buildWorld prog with
+            | None -> 1                          // error already printed
+            | Some world ->
+                if List.contains Display prog then
+                    printLines (report world)
+                0
         | None ->
             printfn "Invalid Input"
             1
