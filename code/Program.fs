@@ -23,7 +23,8 @@ let rec repl (world: World) : unit =
             printfn "Invalid Input"
             repl world
         |Some prog ->
-            // printf "%A" prog
+            printf "%A\n" prog
+            printf "%A\n" world
             let world' = List.fold applyStatement world prog
             if List.contains Display prog then
                 match report world' with 
