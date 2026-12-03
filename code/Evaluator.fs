@@ -21,9 +21,20 @@ let applyStatement (world: World) (stmt: Statement) : World option=
 
         else Some { world with Width = w; Height = h }
     | Population n -> Some { world with PopPerCell = n }
-    | Add (kind, name, pos) ->
-        Some { world with Sites = world.Sites @ [ { Kind = kind; Name = name; Pos = pos } ] }
-    | Display -> Some world
+    | Add (kind, name, (x,y)) ->
+        if world.Width = 0 then
+            fail "GRID must come before ADD"
+        elif x < 0 || x >= world.Width || y < 0 || y >= world.Height then
+            fail (sprintf "%s at (%d, %d) is outside the %d by %d grid" name x y world.Width world.Height)
+        elif List.exists (fun s -> s.Name = name) world.Sites then
+            fail (sprintf "a site named %s already exists" name)
+        elif List.exists (fun s -> s.Pos = (x, y)) world.Sites then
+            fail (sprintf "there is already a site at (%d, %d)" x y)
+        else
+            Some { world with Sites = world.Sites @ [ { Kind = kind; Name = name; Pos = (x, y) } ] }
+    | Display -> 
+        if world.Width = 0 then fail "DISPLAY needs a GRID"
+        else Some world
 
 let rec applyAll (world: World) (prog: Program) : World option =
     match prog with

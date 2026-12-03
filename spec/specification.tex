@@ -51,9 +51,9 @@
 % DON'T CHANGE ANYTHING ABOVE HERE   
 % Edit below as instructed  
    
-\title{Catchment Language Specification} % Replace SnappyLanguageName with your project's name 
+\title{Catchment Language Specification} 
   
-\author{Partner One \and Parnter Two} % Replace these with real partner names.   
+\author{Candy Ongaro}  
  
 \begin{document}  
      
@@ -61,19 +61,61 @@
   
 \subsection*{Introduction}   
  
-Towns must decide where to put clinics, schools, and other services, and these choices decide how far people travel for care or for school. Free web tools can show how far you can travel from one place. But comparing several sites, counting how many people each one serves, and testing ``what if'' plans usually needs professional mapping software like QGIS or ArcGIS, and the skills to use it. Catchment makes this easier. A user writes a short program that lists the sites, obstacles, and questions. Catchment then draws a map of which site serves each area and prints a report, such as how many people each site serves and who would switch to a new site.
+Towns must decide where to put clinics,
+schools, and other services, and these choices decide how
+far people travel for care or for school. Free web tools can show 
+how far you can travel from one place. But comparing several sites, 
+counting how many people each one serves, and testing ``what if'' 
+plans usually needs professional mapping software like QGIS or ArcGIS,
+and the skills to use it. Catchment makes this easier. A user writes a
+short program that lists the sites, obstacles, and questions. Catchment 
+then draws a map of which site serves each area and prints a report,
+such as how many people each site serves and who would switch to a new
+site.
+ 
 
-A planning question is really a list of facts and questions. The facts are the sites, their sizes, and the obstacles. The questions are things like ``what if we add a new clinic here?'' A small language lets people write these down directly, one short line each, without knowing how to program. Writing a plan as a program also has three benefits. First, it is easy to test a new idea. You change one line and run the program again. Second, it is easy to compare and share plans. Each plan is a small text file that anyone can read to see exactly what it assumes. Third, it is easy to update results. When the population data changes, the same program runs again and gives new answers.
+A planning question is really a list of facts and questions.
+The facts are the sites, their sizes, and the obstacles. 
+The questions are things like ``what if we add a new clinic here?''
+A small language lets people write these down directly, 
+one short line each, without knowing how to program. 
+Writing a plan as a program also has three benefits. First, it is easy
+to test a new idea. You change one line and run the program again or type statements one at a time in Catchment's interactive mode and
+see the result right away.
+Second, it is easy to compare and share plans. Each plan is a small 
+text file that anyone can read to see exactly what it assumes. Third, 
+it is easy to update results. When the population data changes, 
+the same program runs again and gives new answers.
+ 
    
 \subsection*{Design Principles} 
   
-Catchment is designed around the idea that users should focus on the planning problem, not the technical details of solving it. Its syntax should be readable and close to everyday language, so that someone with knowledge of a planning problem can describe it without needing extensive programming experience. For example, a user should be able to write
+Catchment is designed around the idea that users should 
+focus on the planning problem, not the technical details of solving 
+it. Its syntax should be readable and close to everyday language, 
+so that someone with knowledge of a planning problem can describe 
+it without needing extensive programming experience. For example, 
+a user should be able to write
 \begin{Verbatim}[xleftmargin=2em]
 ADD clinic A AT (5, 5)
 \end{Verbatim}
-rather than manually create map objects or write calculations to determine which areas are closest to the clinic.
+rather than manually create map objects or write
+calculations to determine which areas are closest to the clinic.
+ 
 
-The language follows a declarative approach. Users describe what exists in an area and what they want to investigate, while Catchment handles the calculations and presentation of results. It should also encourage experimentation. Adding a new location or changing an existing one should require only a small change to the program, making it easy to compare different planning scenarios. Finally, Catchment prioritizes visual results alongside numerical ones. Maps help users see the geographic distribution of services, while reports provide numbers that make different scenarios easier to compare. The goal is to make spatial planning understandable, repeatable, and accessible without hiding the assumptions behind the results.
+The language follows a declarative approach. 
+Users describe what exists in an area and what they want to investigate,
+ while Catchment handles the calculations and presentation of results. 
+ It should also encourage experimentation. Adding a new location or
+  changing an existing one should require only a small change to the
+   program, making it easy to compare different planning scenarios.
+    Finally, Catchment prioritizes visual results
+     alongside numerical ones. Maps help users see the geographic
+      distribution of services, while reports provide
+       numbers that make different scenarios easier to compare.
+ The goal is to make spatial planning understandable, repeatable,
+  and accessible without hiding the assumptions behind the results.
+ 
  
 \subsection*{Examples}  
    
@@ -87,7 +129,8 @@ ADD site B AT (30, 8)
 
 DISPLAY
 \end{Verbatim}
-Catchment colors each square by the site that serves it and shows the lake in gray. It then adds site D and reports how many people would switch to it.
+Catchment colors each square by the site that serves it. It then adds site D and reports how many people would switch to it.
+ 
 
 \medskip
 \textbf{Example 2. A made-up town with hospitals.} This program places three hospitals on a small grid, treats a lake as an area people cannot travel through, and tests one possible new hospital.
@@ -107,6 +150,7 @@ COMPARE people_served
 DISPLAY
 \end{Verbatim}
 Catchment colors each square by the hospital that serves it and shows the lake in gray. It then adds hospital Northside and reports how many people would switch to it.
+ 
 
 \medskip
 \textbf{Example 3. Schools in Berkshire County, Massachusetts.}
@@ -132,15 +176,34 @@ COMPARE people WHERE distance_to(schools) <= 20 km
 
 DISPLAY
 \end{Verbatim}
-Catchment shows which school serves each part of the county and finds crowded neighborhoods that are far from any school. Mount Greylock is treated as a blocked area. It then compares two places for a new school.
+Catchment shows which school serves each part of the county
+ and finds crowded neighborhoods that are far from any school.
+ Mount Greylock is treated as a blocked area. It then compares two
+  places for a new school.
+ 
   
 \subsection*{Language Concepts}   
  
-Catchment is built around representing the relationship between people, places, and access to public services. Its basic elements include geographic areas, coordinates, distances, population data, service locations, and physical obstacles. These elements are combined through commands that allow users to describe a region, define where services are located, and specify which areas they can reach. Users can then ask questions about the distribution of services, identify underserved areas, and explore how changing a location or adding a new service might affect the population. By combining geographic information with filtering, scenario testing, and comparison, Catchment turns a collection of locations and data into a tool for exploring real-world planning decisions.
+Catchment is built around representing the relationship between people,
+ places, and access to public services. Its basic elements include
+ geographic areas, coordinates, distances, population data,
+ service locations, and physical obstacles. These elements are combined
+  through commands that allow users to describe a region,
+ define where services are located, and specify which areas they can
+ reach. Users can then ask questions about the distribution of services,
+ identify underserved areas, and explore how changing a location or
+  adding a new service might affect the population. By combining
+ geographic information with filtering, scenario testing,
+ and comparison, Catchment turns a collection of locations and
+  data into a tool for exploring real-world planning decisions.
+ 
    
 \subsection*{Formal Syntax} 
 
-Primitives and Combining forms may be separated by any amount of whitespace, including newlines. Whitespace is not shown in the rules.
+Primitives and Combining forms may be separated by any
+ amount of whitespace, including newlines. Whitespace is
+ not shown in the rules.
+ 
 
 \begin{Verbatim}[xleftmargin=2em]
 
@@ -172,8 +235,8 @@ Primitives and Combining forms may be separated by any amount of whitespace, inc
 \textbf{Primitive values}
 \begin{itemize}
   \item Numbers: 40, 5000
-  \item Distances: number + unit, e.g.\ 500 m, 20 km (stored in meters)
-  \item Coordinates: grid cells (5, 5) or latitude/longitude (42.45, -73.25)
+  % \item Distances: number + unit, e.g.\ 500 m, 20 km (stored in meters)
+  \item Coordinates: grid cells (5, 5) % or latitude/longitude (42.45, -73.25)
   \item Names: labels for sites and obstacles, e.g.\ Pittsfield
   \item Service types: clinic, hospital, school; the plural (hospitals) means all sites of that type
   \item File names: quoted text, e.g.\ \texttt{"berkshire.csv"}
@@ -187,19 +250,44 @@ Primitives and Combining forms may be separated by any amount of whitespace, inc
   \item Questions: \texttt{FIND} and \texttt{COMPARE} apply a condition and summarize the result, and \texttt{DISPLAY} chooses the output.
 \end{itemize}
 A program is a list of these statements. Internally it is stored as a tree of statements, and the world is a 2D array of cells. Each cell holds its population, a blocked flag, and its nearest site.
+ 
+
+\textbf{Restrictions}
+
+Statements are checked in the order they appear. The same rules apply in file mode and in interactive mode.
+\begin{enumerate}
+  \item Order rules (when a statement is allowed)
+  \begin{enumerate}
+    \item \texttt{GRID} comes before \texttt{ADD}. A site can't be checked against the grid if there is no grid yet.
+    \item \texttt{GRID} can only be set once, or more loosely, can't change once sites exist. Shrinking the grid could leave existing sites outside it.
+    \item \texttt{POPULATION} can go anywhere and can change. Changing it only rescales the people counts and can't break anything, so it needs no rule.
+    \item \texttt{DISPLAY} needs a \texttt{GRID}. The default grid size is 0 by 0. \texttt{DISPLAY} does not need any site to exist; if there are none, the user sees ``No sites yet''.
+  \end{enumerate}
+
+  \item Value rules (whether a statement makes sense)
+  \begin{enumerate}
+    \item The grid size must be positive, so \texttt{GRID 0 BY 0} is rejected. The maximum grid size is 200 by 200, so the map stays printable.
+    \item A site must be inside the grid: $0 \le x < \mathit{width}$ and $0 \le y < \mathit{height}$. Coordinates start at 0, so on a 10 by 10 grid, x and y run from 0 to 9.
+    \item Site names must be unique. Otherwise, two clinics called B would make the report unclear.
+    \item Two sites can't share a cell. Otherwise, one of them would never serve anyone.
+    \item Population can't be negative.
+    \item A site can't be inside a \texttt{BLOCK}, and a \texttt{BLOCK} must be inside the grid.
+    \item \texttt{WHAT IF} and \texttt{COMPARE} only come after the base plan.
+  \end{enumerate}
+\end{enumerate}
 
 \textbf{Evaluation}
 \begin{enumerate}
   \item Parse the text. Syntax errors are reported with their line number.
-  \item Build the world from all declarations, so their order doesn't matter. Catchment checks for errors such as a site outside the area or inside a blocked zone.
+  \item Build the world by applying the declarations one at a time, in order. Each statement is checked against the restrictions above, so errors such as a site outside the grid or inside a blocked zone are caught at the statement that causes them. This is the same in file mode and in interactive mode.
   \item Compute catchments. Distance spreads outward from every site cell by cell, going around blocked cells. Each cell belongs to the site that reaches it first.
   \item Answer questions. \texttt{FIND} groups neighboring matching cells into neighborhoods. Each \texttt{WHAT IF} reruns step 3 on a copy of the world. \texttt{COMPARE} reports each scenario next to the base plan.
   \item Display the results.
 \end{enumerate}
 
-\textbf{Input and output.}
+\textbf{Input and output}
 \begin{itemize}
-  \item Input: the program file, plus any CSV or image it names. There is no interactive input.
+  \item Input: in file mode, the program file (\texttt{dotnet run -- plan.txt}), plus any CSV or image it names. In interactive mode (\texttt{dotnet run} with no file), statements are typed one line at a time at a \texttt{>>} prompt, and \texttt{exit} ends the session.
   \item Output: a text report printed to the screen and a map image (\texttt{map.png}, plus one map per scenario) that colors each cell by the site serving it.
 \end{itemize}
 
@@ -219,6 +307,15 @@ Base plan                98,400    ---
 Best option: NorthAdams
 \end{Verbatim}
 14,500 more people now live within 20 km of some schools. Before NorthAdams was added they were farther than 20 km from every school, and now they are within 20 km of one.
+ 
+
+\textbf{Errors}
+\begin{itemize}
+  \item Interactive mode: if a line has a syntax error or breaks a restriction, Catchment prints a message, skips that line, and keeps the world as it was before the line. The user can then type a corrected line.
+  \item File mode: Catchment stops at the first error, prints a message, and does not display any results.
+\end{itemize}
+Internally, applying a statement returns a \texttt{World option}. \texttt{None} tells the caller that a check failed, but not why. To tell the user the reason, Catchment either prints the message at the spot where the check fails, or uses a result type that carries the message along with the failure.
+ 
   
 % DO NOT DELETE ANYTHING BELOW THIS LINE   
 \end{document} 
