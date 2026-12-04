@@ -15,11 +15,11 @@ let fail msg: World option =
 let applyStatement (world: World) (stmt: Statement) : World option=
     match stmt with
     | Grid (w, h) ->
-        if world.Width <> 0 then fail "GRID can only be set once"
-        elif w<= 0|| h<= 0 then fail "grid size must be positive"
+        if world.Width <> 0 then fail "grid can only be set once"
+        elif w <= 0|| h <= 0 then fail "grid size must be positive"
         elif w > 200 || h > 200 then fail " grid can be at most 200 by 200"
-
         else Some { world with Width = w; Height = h }
+
     | Population n -> Some { world with PopPerCell = n }
     | Add (kind, name, (x,y)) ->
         if world.Width = 0 then
@@ -41,7 +41,7 @@ let rec applyAll (world: World) (prog: Program) : World option =
     | [] -> Some world
     | stmt :: rest ->
         match applyStatement world stmt with
-        | None -> None                     // stop at first error
+        | None -> None // stop at first error
         | Some world' -> applyAll world' rest
 
 let buildWorld (prog: Program) : World option = applyAll emptyWorld prog
@@ -59,14 +59,20 @@ let computeCatchments (world: World) : int[,] =
             else 
                 nearest (x, y) (i + 1) rest bestI bestD
 
-    let cells : int[,] = Array2D.zeroCreate world.Width world.Height
-    for x in 0 .. world.Width - 1 do
-        for y in 0 .. world.Height - 1 do
-            cells[x, y] <- nearest (x, y) 0 world.Sites -1 System.Int32.MaxValue
-    cells
+    // every cell in column x, from y down to the bottom
+    let rec column (x: int) (y: int) : int list =
+        if y >= world.Height then []
+        else nearest (x, y) 0 world.Sites -1 System.Int32.MaxValue :: column x (y + 1)
+
+    // every column, from x to the right edge
+    let rec columns (x: int) : int list list =
+        if x >= world.Width then []
+        else column x 0 :: columns (x + 1)
+
+    array2D (columns 0)
 
 let countPeople (world: World) (catchments: int[,]) : (Site * int) list =
-    let rec go (i: int) (sites: Site list) : (Site * int) list =
+    let rec count (i: int) (sites: Site list) : (Site * int) list =
         match sites with
         | [] -> []
         | site :: rest ->
@@ -74,10 +80,35 @@ let countPeople (world: World) (catchments: int[,]) : (Site * int) list =
             for x in 0 .. world.Width - 1 do
                 for y in 0 .. world.Height - 1 do
                     if catchments[x, y] = i then cells <- cells + 1
-            (site, cells * world.PopPerCell) :: go (i + 1) rest
-    go 0 world.Sites
+            (site, cells * world.PopPerCell) :: count (i + 1) rest
+    count 0 world.Sites
 
-let report (world: World) : string list =
-    countPeople world (computeCatchments world)
+
+
+let report (world: World)(c) : string list =
+    countPeople world c
     |> List.map (fun (site, people) ->
         site.Kind + " " + site.Name + " serves " + string people + " people")
+
+let cellChar (world: World) (catchments: int[,]) (x: int) (y: int) : char =
+    let i = catchments[x, y]
+    if i = -1 then '.'
+    else
+        let letter = char (int 'A' + i)          // 0 → 'A', 1 → 'B', ...
+        if List.exists (fun s -> s.Pos = (x, y)) world.Sites then letter
+        else System.Char.ToLower letter
+
+let renderMap (world: World) (catchments: int[,]) : string list =
+    let rec rowChars (x: int) (y: int) : char list =
+        if x >= world.Width then []
+        else cellChar world catchments x y :: rowChars (x + 1) y
+
+    let rec rows (y: int) : string list =
+        if y >= world.Height then []
+        else System.String (Array.ofList (rowChars 0 y)) :: rows (y + 1)
+
+    rows 0
+let display world =
+    let catchments= computeCatchments world
+    let legend = report world catchments
+    renderMap world catchments @ [ "" ] @ legend

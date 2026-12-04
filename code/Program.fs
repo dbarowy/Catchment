@@ -20,14 +20,14 @@ let rec repl (world: World) : unit =
     |line -> 
         match parse line with 
         |Some prog->
-            match applyAll world prog with
+            match applyAll world prog with // applyAll returns a World
             |None -> 
                 repl world
             |Some world' ->
                 // printf "%A\n" prog
                 // printf "%A\n" world
                 if List.contains Display prog then
-                    match report world' with 
+                    match display world' with // displays world
                     | [] -> printfn "No sites yet"
                     | lines -> printLines lines
                 repl world' 
@@ -48,10 +48,10 @@ let main args =
         match parse text with
         | Some prog ->
             match buildWorld prog with
-            | None -> 1                          // error already printed
+            | None -> 1                    
             | Some world ->
                 if List.contains Display prog then
-                    printLines (report world)
+                    printLines (display world)
                 0
         | None ->
             printfn "Invalid Input"
