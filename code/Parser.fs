@@ -37,7 +37,17 @@ let padd : Parser<Statement> =
 
 let pdisplay : Parser<Statement> = pstr "DISPLAY" |>> (fun _ -> Display) <!> "display"
 
-let pstatement : Parser<Statement> = pgrid <|> ppopulation <|> padd <|> pdisplay
+let pblock : Parser<Statement> =
+    pseq (pright (pstr "BLOCK") (pright pws1 pname))
+         (pseq (pright pws1 (pright (pstr "AT") (pright pws1 pcoord)))
+               (pright pws1 (pright (pstr "RADIUS") (pright pws1 pnumber)))
+               id)
+         (fun (n, (c, r)) -> Block (n, c, r))
+    <!> "block"
+
+let pwhatif : Parser<Statement> = pright (pstr "WHATIF") (pright pws1 padd) |>> WhatIf <!> "whatif"
+
+let pstatement : Parser<Statement> = pgrid <|> ppopulation <|> padd <|> pdisplay <|> pblock <|> pwhatif
 
 let pprogram : Parser<Program> = pright pws0 (pmany1 (pleft pstatement pws0))
 

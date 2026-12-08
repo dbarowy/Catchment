@@ -20,17 +20,11 @@ let rec repl (world: World) : unit =
     |line -> 
         match parse line with 
         |Some prog->
-            match applyAll world prog with // applyAll returns a World
-            |None -> 
+            match run world prog with // run applies the line; DISPLAY prints
+            |None ->
                 repl world
             |Some world' ->
-                // printf "%A\n" prog
-                // printf "%A\n" world
-                if List.contains Display prog then
-                    match display world' with // displays world
-                    | [] -> printfn "No sites yet"
-                    | lines -> printLines lines
-                repl world' 
+                repl world'
         |None ->
             printfn "Invalid input"
             repl world
@@ -47,12 +41,9 @@ let main args =
         let text = IO.File.ReadAllText args[0]
         match parse text with
         | Some prog ->
-            match buildWorld prog with
-            | None -> 1                    
-            | Some world ->
-                if List.contains Display prog then
-                    printLines (display world)
-                0
+            match run emptyWorld prog with
+            | None -> 1
+            | Some _ -> 0
         | None ->
             printfn "Invalid Input"
             1
