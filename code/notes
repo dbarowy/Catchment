@@ -1,20 +1,19 @@
 -TODO
 - order or declaration- eg. decide what to do when a grid and population is declared later in te program.
-- population is a single value for now. when we are LOAD funtionality , we can create an array/list?? 
-- site is restricted to school, hospital, and clinic for now
-- add error checks- missing grid/ a site outside the grid etc... 
-- decide how to calulate distance from site. (now, vs when we introduce blocks.) and how to handle ties
 
-DECISIONS-
-- 4 directional step count, up down right left rather than stright line becaue it will bemore practicle
-- check errors- Grid: GRID must be present. Width and height must be greater than 0.
-                Population: POPULATION must be present.
-                Sites: there must be at least one site, because otherwise no cell has a nearest site. Every site must be inside the grid, which means 0 ≤ x < width and 0 ≤ y < height.
-
-restrictions on order of the grid, and populations:
-- ...
 
 reach features
 - REPL-only meta commands (not part of the language, so not in the grammar): quit, help, show (print current world), reset, undo. Because World is immutable, undo is just keeping a list of previous worlds and popping one.
 
+remaining semantics- GRID, POPULATION, DISPLAY, program
 write test for restrictions
+
+removed from the spec
+- AREA FROM ... TO ... and CELL SIZE (real latitude/longitude areas)
+- LOAD population FROM "file.csv" (population files), and file names as a primitive
+- distances with units (m, km), e.g. RADIUS 3 km
+- FIND neighborhoods WHERE ...
+- conditions: comparisons (<, <=, >) and AND, e.g. distance_to(schools) > 20 km
+- COMPARE (scenario comparison table, "Best option")
+- map images (map.png); output is a text map for now
+- Example 3 (Berkshire County schools), which used all of the above

@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/code/">
+    <Project Path="code/cs334-project-cbo1.fsproj" />
+  </Folder>
+  <Project Path="CatchmentTests/CatchmentTests.fsproj" />
+</Solution>

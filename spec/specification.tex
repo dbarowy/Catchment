@@ -75,7 +75,7 @@ site.
  
 
 A planning question is really a list of facts and questions.
-The facts are the sites, their sizes, and the obstacles. 
+The facts are the grid, the sites, and the obstacles.
 The questions are things like ``what if we add a new clinic here?''
 A small language lets people write these down directly, 
 one short line each, without knowing how to program. 
@@ -129,73 +129,41 @@ ADD site B AT (30, 8)
 
 DISPLAY
 \end{Verbatim}
-Catchment colors each square by the site that serves it. It then adds site D and reports how many people would switch to it.
+Catchment prints a map that marks each square with the site that serves it, and reports how many people each site serves.
  
 
 \medskip
 \textbf{Example 2. A made-up town with hospitals.} This program places three hospitals on a small grid, treats a lake as an area people cannot travel through, and tests one possible new hospital.
 \begin{Verbatim}[xleftmargin=2em]
+
 GRID 40 BY 30
 POPULATION 10 PER CELL
+BLOCK lake AT (18, 14) RADIUS 4
 
 ADD hospital Riverside AT (5, 5)
 ADD hospital Hilltop AT (30, 8)
 ADD hospital Lakeside AT (20, 25)
 
-BLOCK lake AT (18, 14) RADIUS 4
-
-WHAT IF ADD hospital Northside AT (25, 18)
-COMPARE people_served
+WHATIF ADD hospital Northside AT (25, 18)
 
 DISPLAY
 \end{Verbatim}
-Catchment colors each square by the hospital that serves it and shows the lake in gray. It then adds hospital Northside and reports how many people would switch to it.
+Catchment prints a map with one letter per hospital, marking each square with the hospital that serves it and the lake with \texttt{\#}, and reports how many people each hospital serves. It then shows the same plan with hospital Northside added, and how many people would switch to it.
  
 
-\medskip
-\textbf{Example 3. Schools in Berkshire County, Massachusetts.}
-\begin{Verbatim}[xleftmargin=2em]
-AREA FROM (42.03, -73.51) TO (42.75, -73.00)
-CELL SIZE 500 m
-
-LOAD population FROM "berkshire.csv"
-
-ADD school Pittsfield AT (42.45, -73.25)
-ADD school GreatBarrington AT (42.19, -73.36)
-
-BLOCK Greylock AT (42.64, -73.17) RADIUS 3 km
-
-FIND neighborhoods
-WHERE population > 5000
-AND distance_to(schools) > 20 km
-
-WHAT IF ADD school NorthAdams AT (42.70, -73.11)
-WHAT IF ADD school Williamstown AT (42.71, -73.20)
-
-COMPARE people WHERE distance_to(schools) <= 20 km
-
-DISPLAY
-\end{Verbatim}
-Catchment shows which school serves each part of the county
- and finds crowded neighborhoods that are far from any school.
- Mount Greylock is treated as a blocked area. It then compares two
-  places for a new school.
- 
-  
 \subsection*{Language Concepts}   
  
-Catchment is built around representing the relationship between people,
- places, and access to public services. Its basic elements include
- geographic areas, coordinates, distances, population data,
- service locations, and physical obstacles. These elements are combined
-  through commands that allow users to describe a region,
- define where services are located, and specify which areas they can
- reach. Users can then ask questions about the distribution of services,
- identify underserved areas, and explore how changing a location or
-  adding a new service might affect the population. By combining
- geographic information with filtering, scenario testing,
- and comparison, Catchment turns a collection of locations and
-  data into a tool for exploring real-world planning decisions.
+Catchment is built around the relationship between people,
+ places, and access to public services. Its basic elements are
+ a grid of cells, coordinates, a population per cell,
+ service sites, and blocked areas. These elements are combined
+ through statements that describe the grid, place the sites, and
+ mark the areas people cannot cross. Catchment then works out which
+ site serves each cell and how many people each site serves.
+ Users can also ask what would happen if new sites were added,
+ and see how many people would switch to them. By combining these
+ pieces, Catchment turns a short list of locations into a tool for
+ exploring real-world planning decisions.
  
    
 \subsection*{Formal Syntax} 
@@ -213,11 +181,15 @@ Primitives and Combining forms may be separated by any
 <statement>  ::= <grid>
                | <population>
                | <add>
+               | <block>
+               | <whatif>
                | <display>
 
 <grid>       ::= "GRID" <number> "BY" <number>
 <population> ::= "POPULATION" <number> "PER"␣"CELL"
 <add>        ::= "ADD" <type> <name> "AT" <coord>
+<block>      ::= "BLOCK" <name> "AT" <coord> "RADIUS" <number>
+<whatif>     ::= "WHATIF" <add>
 <display>    ::= "DISPLAY"
 
 <coord>      ::= "(" <number> "," <number> ")"
@@ -225,96 +197,170 @@ Primitives and Combining forms may be separated by any
 <name>       ::= <letter>+
 <letter>     ::=  a | ... | z | A | ... | Z
 <number>     ::= <digit>+
-<digit>      ::= 1 | 2 | ... | 9
+<digit>      ::= 0 | 1 | ... | 9
 
 \end{Verbatim}
   
 
 \subsection*{Semantics}  
    
-\textbf{Primitive values}
-\begin{itemize}
-  \item Numbers: 40, 5000
-  % \item Distances: number + unit, e.g.\ 500 m, 20 km (stored in meters)
-  \item Coordinates: grid cells (5, 5) % or latitude/longitude (42.45, -73.25)
-  \item Names: labels for sites and obstacles, e.g.\ Pittsfield
-  \item Service types: clinic, hospital, school; the plural (hospitals) means all sites of that type
-  \item File names: quoted text, e.g.\ \texttt{"berkshire.csv"}
-\end{itemize}
 
 \textbf{Combining forms}
 \begin{itemize}
-  \item Declarations build the world. \texttt{GRID}/\texttt{AREA} makes a grid of cells, \texttt{POPULATION}/\texttt{LOAD} fills it with people, \texttt{ADD} places a site, and \texttt{BLOCK} marks a circle of cells as impassable.
-  \item Conditions compare a measure with a value (\texttt{distance\_to(schools) > 20 km}) and are joined with \texttt{AND}.
-  \item Scenarios: each \texttt{WHAT IF} is the base plan plus one change. Scenarios are independent and don't stack.
-  \item Questions: \texttt{FIND} and \texttt{COMPARE} apply a condition and summarize the result, and \texttt{DISPLAY} chooses the output.
+  \item Declarations build the world. \texttt{GRID} makes a grid of cells, \texttt{POPULATION} gives every cell the same number of people, \texttt{ADD} places a site, and \texttt{BLOCK} marks a circle of cells as impassable.
+  \item Scenarios. A \texttt{WHATIF} wraps one \texttt{ADD} and never changes the base plan. Every \texttt{WHATIF} between two \texttt{DISPLAY}s belongs to one cluster, and the changes in a cluster stack on top of the base plan.
+  \item Output. \texttt{DISPLAY} prints the map and the report for the base plan, then for the cluster if there is one, and then starts a new, empty cluster.
 \end{itemize}
-A program is a list of these statements. Internally it is stored as a tree of statements, and the world is a 2D array of cells. Each cell holds its population, a blocked flag, and its nearest site.
+A program is a list of these statements, stored as an F\# list of AST nodes. The world is a record that holds the grid size, the population per cell, the sites, the blocks, and the current cluster. When results are needed, Catchment computes a 2D array that gives the site serving each cell.
+
+The constructs below are described one at a time. For each, we give its syntax, the abstract syntax (AST) it is parsed into, its precedence and associativity, and its meaning.
  
 
-\textbf{Restrictions}
+\medskip
+\textbf{Number} (primitive)
+\begin{description}
+  \item[Syntax] \texttt{<digit>+}, one or more of the digits 0 to 9, for example \texttt{40}.
+  \item[Abstract syntax] \texttt{int}, the 32-bit F\# integer type (\texttt{Int32}). Numbers have no AST node of their own. They appear as fields inside other nodes, such as \texttt{Grid of int * int}.
+  \item[Prec./Assoc.] n/a. There is no arithmetic on numbers.
+  \item[Meaning] A whole number that is never negative, since the grammar has no minus sign. What it means depends on where it is used. It can be a grid width or height in \texttt{GRID}, people per cell in \texttt{POPULATION}, a position in a coordinate, or a radius in \texttt{BLOCK}. Each of those statements checks its own range. For example, a grid side must be between 1 and 200, and a radius must be at least 1.
+\end{description}
 
-Statements are checked in the order they appear. The same rules apply in file mode and in interactive mode.
-\begin{enumerate}
-  \item Order rules (when a statement is allowed)
-  \begin{enumerate}
-    \item \texttt{GRID} comes before \texttt{ADD}. A site can't be checked against the grid if there is no grid yet.
-    \item \texttt{GRID} can only be set once, or more loosely, can't change once sites exist. Shrinking the grid could leave existing sites outside it.
-    \item \texttt{POPULATION} can go anywhere and can change. Changing it only rescales the people counts and can't break anything, so it needs no rule.
-    \item \texttt{DISPLAY} needs a \texttt{GRID}. The default grid size is 0 by 0. \texttt{DISPLAY} does not need any site to exist; if there are none, the user sees ``No sites yet''.
-  \end{enumerate}
+\medskip
+\textbf{Coordinate} (primitive)
+\begin{description}
+  \item[Syntax] \texttt{"(" <number> "," <number> ")"}, for example \texttt{(5, 3)}.
+  \item[Abstract syntax] \texttt{Coord}, which is \texttt{int * int}. It is used inside \texttt{Add} (a site's position) and \texttt{Block} (a block's center).
+  \item[Prec./Assoc.] n/a. A coordinate is a fixed pattern with no operators.
+  \item[Meaning] A coordinate names one grid cell $(x, y)$. Both numbers are F\# \texttt{int}s (32-bit). Coordinates are counted from 0. The $x$ value goes left to right and the $y$ value goes top to bottom, so $(0, 0)$ is the top-left cell of the map. The grammar only allows digits, so a coordinate is never negative. A coordinate is only valid inside the grid, that is, when $0 \le x < \mathit{width}$ and $0 \le y < \mathit{height}$. Otherwise the statement that uses it fails with an error, for example \texttt{Error: A at (10, 3) is outside the 10 by 10 grid}.
+\end{description}
 
-  \item Value rules (whether a statement makes sense)
+\medskip
+\textbf{Name} (primitive)
+\begin{description}
+  \item[Syntax] \texttt{<letter>+}, one or more letters a--z or A--Z, for example \texttt{Riverside}. Digits, spaces and other symbols are not allowed.
+  \item[Abstract syntax] \texttt{Name}, which is \texttt{string}. It is used inside \texttt{Add} (the site's name) and \texttt{Block} (the block's name).
+  \item[Prec./Assoc.] n/a. A name is a single word.
+  \item[Meaning] A label that identifies a site or a block, so the report can say which one it is talking about (for example \texttt{A = hospital Riverside, serves 3440 people}). Names are case-sensitive, so \texttt{Lake} and \texttt{lake} are different. Two sites cannot share a name, and two blocks cannot share a name. If they do, the statement fails, for example \texttt{Error: a site named A already exists}. A site and a block may have the same name, since they are kept in separate lists.
+\end{description}
+
+\medskip
+\textbf{Service type} (primitive)
+\begin{description}
+  \item[Syntax] \texttt{<type>}, one of the keywords \texttt{site}, \texttt{clinic}, \texttt{hospital} or \texttt{school}.
+  \item[Abstract syntax] \texttt{string}, the first field of \texttt{Add}. For \texttt{ADD clinic A AT (1, 1)} it is \texttt{"clinic"}.
+  \item[Prec./Assoc.] n/a. A type is a single keyword.
+  \item[Meaning] The kind of service a site provides. It is shown in the report next to the site's name. A plan holds only one service type, because sites of different types do not compete for the same people (a school does not take patients from a clinic). The first \texttt{ADD} sets the plan's type, and any later \texttt{ADD} or \texttt{WHATIF} with a different type fails, for example \texttt{Error: this plan is for clinics; cannot add a school}. Any other word in this position is a syntax error.
+\end{description}
+
+\medskip
+\textbf{ADD} (combining form)
+\begin{description}
+  \item[Syntax] \texttt{"ADD" <type> <name> "AT" <coord>}, for example \texttt{ADD clinic A AT (1, 1)}.
+  \item[Abstract syntax] \texttt{Add of string * Name * Coord}, holding the service type, the site's name, and its position. For the example above, the parser builds \texttt{Add ("clinic", "A", (1, 1))}.
+  \item[Prec./Assoc.] n/a. \texttt{ADD} is a statement with no operators. Statements are evaluated one at a time, top to bottom.
+  \item[Meaning] \texttt{ADD} places a new service site on the grid. Evaluating it takes the current world and returns a new world whose list of sites has the new site added at the end. Sites are numbered in the order they are added, which gives each one its letter on the map (the first site is \texttt{A}, the second \texttt{B}, and so on). Each site then serves the cells it reaches first (see Evaluation). Before the site is added, Catchment makes these checks in order.
   \begin{enumerate}
-    \item The grid size must be positive, so \texttt{GRID 0 BY 0} is rejected. The maximum grid size is 200 by 200, so the map stays printable.
-    \item A site must be inside the grid: $0 \le x < \mathit{width}$ and $0 \le y < \mathit{height}$. Coordinates start at 0, so on a 10 by 10 grid, x and y run from 0 to 9.
-    \item Site names must be unique. Otherwise, two clinics called B would make the report unclear.
-    \item Two sites can't share a cell. Otherwise, one of them would never serve anyone.
-    \item Population can't be negative.
-    \item A site can't be inside a \texttt{BLOCK}, and a \texttt{BLOCK} must be inside the grid.
-    \item \texttt{WHAT IF} and \texttt{COMPARE} only come after the base plan.
+    \item A \texttt{GRID} has already been set.
+    \item No \texttt{WHATIF} has been given since the last \texttt{DISPLAY}.
+    \item The type matches the plan's other sites (see Service type).
+    \item The position is inside the grid (see Coordinate).
+    \item No other site has the same name (see Name).
+    \item No other site is on the same cell.
+    \item The cell is not inside a \texttt{BLOCK}.
   \end{enumerate}
-\end{enumerate}
+  If a check fails, Catchment prints why, for example \texttt{Error: there is already a site at (8, 4)}, and the world is not changed. In interactive mode the line is skipped, and in file mode the program stops.
+\end{description}
+
+\medskip
+\textbf{WHATIF} (combining form)
+\begin{description}
+  \item[Syntax] \texttt{"WHATIF" <add>}, for example \texttt{WHATIF ADD clinic B AT (8, 4)}.
+  \item[Abstract syntax] \texttt{WhatIf of Statement}. This is the one AST node that contains another statement. The parser reads the \texttt{ADD} part with the normal \texttt{ADD} parser and wraps the result, so the example becomes \texttt{WhatIf (Add ("clinic", "B", (8, 4)))}.
+  \item[Prec./Assoc.] n/a. Only an \texttt{ADD} can follow \texttt{WHATIF}, so \texttt{WHATIF} cannot be nested inside another \texttt{WHATIF}.
+  \item[Meaning] \texttt{WHATIF} asks ``what if we also had this site?'' without changing the base plan. Every \texttt{WHATIF} between two \texttt{DISPLAY}s belongs to one \emph{cluster}, and the changes in a cluster stack. The cluster is the base plan with all of its \texttt{ADD}s applied in order. Evaluating a \texttt{WHATIF} is recursive. Catchment rebuilds the current cluster, then evaluates the inner \texttt{ADD} on it, so the new site must pass every \texttt{ADD} check against the base plan \emph{and} the earlier \texttt{WHATIF}s in the cluster (for example, two \texttt{WHATIF}s cannot use the same cell). If the check passes, only the inner \texttt{ADD} is stored in the cluster and the trial world is discarded. If it fails, the error is printed and nothing is stored.
+ 
+
+  The next \texttt{DISPLAY} shows the base plan, then the cluster, with each site's change in people served. Existing sites show \texttt{(+N)} or \texttt{(-N)}, and added sites show \texttt{(new)}. The \texttt{(new)} count is exactly the number of people who would switch to that site. After \texttt{DISPLAY}, the cluster is emptied, so later \texttt{WHATIF}s start a new cluster from the base plan.
+\end{description}
+
+\medskip
+\textbf{BLOCK} (combining form)
+\begin{description}
+  \item[Syntax] \texttt{"BLOCK" <name> "AT" <coord> "RADIUS" <number>}, for example \texttt{BLOCK lake AT (6, 4) RADIUS 2}.
+  \item[Abstract syntax] \texttt{Block of Name * Coord * int}, holding the block's name, its center, and its radius. For the example above, the parser builds \texttt{Block ("lake", (6, 4), 2)}.
+  \item[Prec./Assoc.] n/a. \texttt{BLOCK} is a statement with no operators.
+  \item[Meaning] \texttt{BLOCK} marks a circle of cells as impassable, such as a lake or a mountain. A cell $(x, y)$ is inside a block with center $(c_x, c_y)$ and radius $r$ when $(x - c_x)^2 + (y - c_y)^2 \le r^2$. Evaluating it returns a new world with the block added to its list of blocks. Blocked cells hold no people, are never served by any site, and are shown as \texttt{\#} on the map. Catchments spread around blocked cells, so a cell belongs to the site that is closest by walking distance, not by a straight line through the block. A cell that no site can reach at all is shown as \texttt{.} and is not counted. Before the block is added, Catchment makes these checks in order.
+  \begin{enumerate}
+    \item A \texttt{GRID} has already been set.
+    \item No \texttt{WHATIF} has been given since the last \texttt{DISPLAY}.
+    \item The center is inside the grid (see Coordinate).
+    \item The radius is at least 1.
+    \item No other block has the same name (see Name).
+    \item The circle does not cover an existing site.
+  \end{enumerate}
+  If a check fails, Catchment prints why, for example \texttt{Error: block hill would cover an existing site}, and the world is not changed. In interactive mode the line is skipped, and in file mode the program stops.
+\end{description}
+ 
+
 
 \textbf{Evaluation}
 \begin{enumerate}
-  \item Parse the text. Syntax errors are reported with their line number.
-  \item Build the world by applying the declarations one at a time, in order. Each statement is checked against the restrictions above, so errors such as a site outside the grid or inside a blocked zone are caught at the statement that causes them. This is the same in file mode and in interactive mode.
-  \item Compute catchments. Distance spreads outward from every site cell by cell, going around blocked cells. Each cell belongs to the site that reaches it first.
-  \item Answer questions. \texttt{FIND} groups neighboring matching cells into neighborhoods. Each \texttt{WHAT IF} reruns step 3 on a copy of the world. \texttt{COMPARE} reports each scenario next to the base plan.
-  \item Display the results.
+  \item Parse the text. If any line does not match the grammar, Catchment prints \texttt{Invalid input}.
+  \item Build the world by applying the statements one at a time, in order. Each statement is checked when it is applied, so errors such as a site outside the grid or inside a blocked area are caught at the statement that causes them. This is the same in file mode and in interactive mode.
+  \item Compute catchments. Distance spreads outward from every site one cell at a time, going up, down, left and right and around blocked cells. Each cell belongs to the site that reaches it first, and ties go to the site that was added first. Cells that no site can reach belong to no site.
+  \item At each \texttt{DISPLAY}, print the results for the base plan and for the current cluster of \texttt{WHATIF}s, then empty the cluster.
 \end{enumerate}
 
 \textbf{Input and output}
 \begin{itemize}
-  \item Input: in file mode, the program file (\texttt{dotnet run -- plan.txt}), plus any CSV or image it names. In interactive mode (\texttt{dotnet run} with no file), statements are typed one line at a time at a \texttt{>>} prompt, and \texttt{exit} ends the session.
-  \item Output: a text report printed to the screen and a map image (\texttt{map.png}, plus one map per scenario) that colors each cell by the site serving it.
+  \item Input. In file mode, Catchment reads a program file (\texttt{dotnet run -- plan.txt}). In interactive mode (\texttt{dotnet run} with no file), statements are typed one line at a time at a \texttt{>>} prompt, and \texttt{exit} ends the session.
+  \item Output. Each \texttt{DISPLAY} prints a text map and a report. On the map, an uppercase letter is a site, a lowercase letter is a cell served by that site, \texttt{\#} is a blocked cell, and \texttt{.} is a cell no site can reach. The report lists how many people each site serves.
 \end{itemize}
 
 \textbf{Example scenario}
 \begin{Verbatim}[xleftmargin=2em]
-WHAT IF ADD school NorthAdams AT (42.70, -73.11)
-WHAT IF ADD school Williamstown AT (42.71, -73.20)
-COMPARE people WHERE distance_to(schools) <= 20 km
+GRID 12 BY 6
+POPULATION 10 PER CELL
+BLOCK pond AT (6, 3) RADIUS 1
+ADD clinic A AT (1, 1)
+ADD clinic B AT (10, 4)
+WHATIF ADD clinic C AT (6, 0)
+DISPLAY
 \end{Verbatim}
-The report would then include a table like this (the numbers are made up):
+Catchment prints this output.
 \begin{Verbatim}[xleftmargin=2em]
-COMPARE: people within 20 km of a school
-Scenario                 People    Change
-Base plan                98,400    ---
-+ NorthAdams            112,900    +14,500
-+ Williamstown          109,300    +10,900
-Best option: NorthAdams
+Base plan
+aaaaaaaabbbb
+aAaaaaaabbbb
+aaaaaa#bbbbb
+aaaaa###bbbb
+aaaaaa#bbbBb
+aaaaabbbbbbb
+
+A = clinic A, serves 380 people
+B = clinic B, serves 290 people
+
+What if: + clinic C at (6, 0)
+aaaaccCcccbb
+aAaaaccccbbb
+aaaaac#cbbbb
+aaaaa###bbbb
+aaaaaa#bbbBb
+aaaaabbbbbbb
+
+A = clinic A, serves 300 people   (-80)
+B = clinic B, serves 250 people   (-40)
+C = clinic C, serves 120 people   (new)
 \end{Verbatim}
-14,500 more people now live within 20 km of some schools. Before NorthAdams was added they were farther than 20 km from every school, and now they are within 20 km of one.
+Adding clinic C would take 80 people from clinic A and 40 from clinic B, so 120 people would switch to it.
  
 
 \textbf{Errors}
 \begin{itemize}
-  \item Interactive mode: if a line has a syntax error or breaks a restriction, Catchment prints a message, skips that line, and keeps the world as it was before the line. The user can then type a corrected line.
-  \item File mode: Catchment stops at the first error, prints a message, and does not display any results.
+  \item Interactive mode. If a line has a syntax error or breaks a rule, Catchment prints a message, skips that line, and keeps the world as it was before the line. The user can then type a corrected line.
+  \item File mode. Catchment stops at the first error and prints a message. Output from any \texttt{DISPLAY} before the error has already been printed, and nothing after the error runs.
 \end{itemize}
-Internally, applying a statement returns a \texttt{World option}. \texttt{None} tells the caller that a check failed, but not why. To tell the user the reason, Catchment either prints the message at the spot where the check fails, or uses a result type that carries the message along with the failure.
+Internally, applying a statement returns a \texttt{World option}. \texttt{None} tells the caller that a check failed, but not why. So Catchment prints the reason at the spot where the check fails, for example \texttt{Error: GRID must come before ADD}, and then returns \texttt{None}.
  
   
 % DO NOT DELETE ANYTHING BELOW THIS LINE   
