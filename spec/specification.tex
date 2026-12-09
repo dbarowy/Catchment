@@ -205,17 +205,6 @@ Primitives and Combining forms may be separated by any
 \subsection*{Semantics}  
    
 
-\textbf{Combining forms}
-\begin{itemize}
-  \item Declarations build the world. \texttt{GRID} makes a grid of cells, \texttt{POPULATION} gives every cell the same number of people, \texttt{ADD} places a site, and \texttt{BLOCK} marks a circle of cells as impassable.
-  \item Scenarios. A \texttt{WHATIF} wraps one \texttt{ADD} and never changes the base plan. Every \texttt{WHATIF} between two \texttt{DISPLAY}s belongs to one cluster, and the changes in a cluster stack on top of the base plan.
-  \item Output. \texttt{DISPLAY} prints the map and the report for the base plan, then for the cluster if there is one, and then starts a new, empty cluster.
-\end{itemize}
-A program is a list of these statements, stored as an F\# list of AST nodes. The world is a record that holds the grid size, the population per cell, the sites, the blocks, and the current cluster. When results are needed, Catchment computes a 2D array that gives the site serving each cell.
-
-The constructs below are described one at a time. For each, we give its syntax, the abstract syntax (AST) it is parsed into, its precedence and associativity, and its meaning.
- 
-
 \medskip
 \textbf{Number} (primitive)
 \begin{description}
