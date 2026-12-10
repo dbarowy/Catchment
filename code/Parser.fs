@@ -45,9 +45,13 @@ let pblock : Parser<Statement> =
          (fun (n, (c, r)) -> Block (n, c, r))
     <!> "block"
 
-let pwhatif : Parser<Statement> = pright (pstr "WHATIF") (pright pws1 padd) |>> WhatIf <!> "whatif"
+let pwhatif, pwhatifImpl = recparser()
 
-let pstatement : Parser<Statement> = pgrid <|> ppopulation <|> padd <|> pdisplay <|> pblock <|> pwhatif
+let pinner : Parser<Statement> = ppopulation <|> padd <|> pdisplay <|> pblock <|> pwhatif
+
+pwhatifImpl := pbetween (pleft (pstr "WHATIF") pws1) (pmany1 (pleft pinner pws0))  (pstr "END")|>> WhatIf <!> "whatif"
+
+let pstatement : Parser<Statement> = pgrid <|> pinner
 
 let pprogram : Parser<Program> = pright pws0 (pmany1 (pleft pstatement pws0))
 

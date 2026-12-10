@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\code\cs334-project-cbo1.fsproj" />
+    <ProjectReference Include="..\cs334-project-cbo1.fsproj" />
   </ItemGroup>
 
 </Project>

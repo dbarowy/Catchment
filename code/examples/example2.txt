@@ -8,6 +8,7 @@ ADD hospital Riverside AT (5, 5)
 ADD hospital Hilltop AT (30, 8)
 ADD hospital Lakeside AT (20, 25)
 
-WHATIF ADD hospital Northside AT (25, 18)
-
-DISPLAY
+WHATIF
+  ADD hospital Northside AT (25, 18)
+  DISPLAY
+END

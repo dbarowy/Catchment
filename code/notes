@@ -4,8 +4,8 @@
 
 reach features
 - REPL-only meta commands (not part of the language, so not in the grammar): quit, help, show (print current world), reset, undo. Because World is immutable, undo is just keeping a list of previous worlds and popping one.
+load actual map and population and perform catcment on actual location
 
-remaining semantics- GRID, POPULATION, DISPLAY, program
 write test for restrictions
 
 removed from the spec

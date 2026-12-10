@@ -6,9 +6,9 @@ type Site = { Kind: string; Name: string; Pos: int * int }
 
 type Zone = { ZName: string; Center: int * int; Radius: int }
 
-type World = { Width: int; Height: int; PopPerCell: int; Sites: Site list; Blocks: Zone list; Scenarios: Statement list }
+type World = { Width: int; Height: int; PopPerCell: int; Sites: Site list; Blocks: Zone list; Displays: int }
 
-let emptyWorld : World = { Width = 0; Height = 0; PopPerCell = 0; Sites = []; Blocks = []; Scenarios = [] }
+let emptyWorld : World = { Width = 0; Height = 0; PopPerCell = 0; Sites = []; Blocks = []; Displays = 0 }
 
 let inZone (x, y) (z: Zone) : bool =
     let (cx, cy) = z.Center
@@ -20,7 +20,7 @@ let isBlocked (world: World) (x, y) : bool =
 let fail msg: World option =
     printfn "Error: %s" msg
     None
-let rec applyStatement (world: World) (stmt: Statement) : World option=
+let applyStatement (world: World) (stmt: Statement) : World option=
     match stmt with
     | Grid (w, h) ->
         if world.Width <> 0 then fail "grid can only be set once"
@@ -34,8 +34,6 @@ let rec applyStatement (world: World) (stmt: Statement) : World option=
     | Add (kind, name, (x,y)) ->
         if world.Width = 0 then
             fail "GRID must come before ADD"
-        elif not (List.isEmpty world.Scenarios) then
-            fail "ADD must come before any WHATIF"
         elif not (List.isEmpty world.Sites) && kind <> (List.head world.Sites).Kind then
             fail (sprintf "this plan is for %ss; cannot add a %s" (List.head world.Sites).Kind kind)
         elif x < 0 || x >= world.Width || y < 0 || y >= world.Height then
@@ -52,8 +50,6 @@ let rec applyStatement (world: World) (stmt: Statement) : World option=
         let zone = { ZName = name; Center = (x, y); Radius = r }
         if world.Width = 0 then
             fail "GRID must come before BLOCK"
-        elif not (List.isEmpty world.Scenarios) then
-            fail "BLOCK must come before any WHATIF"
         elif x < 0 || x >= world.Width || y < 0 || y >= world.Height then
             fail (sprintf "block %s at (%d, %d) is outside the %d by %d grid" name x y world.Width world.Height)
         elif r <= 0 then
@@ -64,33 +60,10 @@ let rec applyStatement (world: World) (stmt: Statement) : World option=
             fail (sprintf "block %s would cover an existing site" name)
         else
             Some { world with Blocks = world.Blocks @ [ zone ] }
-    | WhatIf inner ->
-        let cluster =
-            List.fold (fun acc s -> 
-                                    match acc with
-                                    | Some w -> applyStatement w s
-                                    | None -> None)
-                      (Some { world with Scenarios = [] }) world.Scenarios
-        match cluster with
-        | None -> None
-        | Some w ->
-            match applyStatement w inner with
-            | None -> None
-            | Some _ -> Some { world with Scenarios = world.Scenarios @ [ inner ] }
+    | WhatIf _ -> Some world   // a WHATIF block is run by run, below
     | Display ->
         if world.Width = 0 then fail "DISPLAY needs a GRID"
         else Some world
-
-let rec applyAll (world: World) (prog: Program) : World option =
-    match prog with
-    | [] -> Some world
-    | stmt :: rest ->
-        match applyStatement world stmt with
-        | None -> None // stop at first error
-        | Some world' -> applyAll world' rest
-
-let buildWorld (prog: Program) : World option = applyAll emptyWorld prog
-
 
 let computeCatchments (world: World) : int[,] =
     let inside (x, y) = x >= 0 && x < world.Width && y >= 0 && y < world.Height
@@ -132,11 +105,6 @@ let countPeople (world: World) (catchments: int[,]) : (Site * int) list =
             (site, cells * world.PopPerCell) :: count (i + 1) rest
     count 0 world.Sites
 
-let report (world: World)(c) : string list =
-    countPeople world c
-    |> List.map (fun (site, people) ->
-        site.Kind + " " + site.Name + " serves " + string people + " people")
-
 let cellChar (world: World) (catchments: int[,]) (x: int) (y: int) : char =
     let i = catchments[x, y]
     if isBlocked world (x, y) then '#'
@@ -161,46 +129,78 @@ let legendLines (counts: (Site * int) list) (note: Site -> int -> string) : stri
     counts
     |> List.mapi (fun i (site, people) ->
         string (char (int 'A' + i)) + " = " + site.Kind + " " + site.Name
-        + ", serves " + string people + " people" + note site people)
+        + " (" + Plot.colorName i + "), serves " + string people + " people" + note site people)
 
-let showBase (world: World) (baseCounts: (Site * int) list) : string list =
-    let catchments = computeCatchments world
-    let title = if List.isEmpty world.Scenarios then [] else [ "Base plan" ]
-    title @ renderMap world catchments @ [ "" ] @ legendLines baseCounts (fun _ _ -> "")
+
+type Scope = { Before: World option; EntryPath: string list; Path: string list }
+
+let topScope : Scope = { Before = None; EntryPath = []; Path = [] }
 
 let describe (stmt: Statement) : string =
     match stmt with
     | Add (kind, name, (x, y)) -> sprintf "+ %s %s at (%d, %d)" kind name x y
-    | _ -> "?"
+    | Block (name, (x, y), r) -> sprintf "+ block %s at (%d, %d) radius %d" name x y r
+    | Population n -> sprintf "population %d per cell" n
+    | _ -> ""
 
-// the cluster: base plan + all WHATIFs stacked, compared with the base plan
-let showCluster (world: World) (baseCounts: (Site * int) list) : string list =
-    match applyAll { world with Scenarios = [] } world.Scenarios with
-    | None -> []                            
-    | Some w ->
-        let catchments = computeCatchments w
-        let title = "What if: " + String.concat ", " (List.map describe world.Scenarios)
+
+let showWorld (title: string list) (w: World) (note: Site -> int -> string) : string list =
+    let catchments = computeCatchments w
+    title @ renderMap w catchments @ [ "" ] @ legendLines (countPeople w catchments) note
+
+
+let display (scope: Scope) (now: World) : string list =
+    match scope.Before with
+    | None -> showWorld [] now (fun _ _ -> "")
+    | Some before ->
+        let beforeCounts = countPeople before (computeCatchments before)
         let change (site: Site) (people: int) =
-            match List.tryFind (fun (s: Site, _) -> s.Name = site.Name) baseCounts with
-            | Some (_, before) -> sprintf "   (%+d)" (people - before)
+            match List.tryFind (fun (s: Site, _) -> s.Name = site.Name) beforeCounts with
+            | Some (_, was) -> sprintf "   (%+d)" (people - was)
             | None -> "   (new)"
-        [ ""; title ] @ renderMap w catchments @ [ "" ]
-        @ legendLines (countPeople w catchments) change
+        let beforeTitle =
+            if List.isEmpty scope.EntryPath then "Base plan"
+            else "Before: " + String.concat ", " scope.EntryPath
+        let nowTitle =
+            if List.isEmpty scope.Path then "What if: (no changes)"
+            else "What if: " + String.concat ", " scope.Path
+        showWorld [ beforeTitle ] before (fun _ _ -> "")
+        @ [ "" ] @ showWorld [ nowTitle ] now change
 
-let display (world: World) : string list =
-    let baseCounts = countPeople world (computeCatchments world)
-    let cluster = if List.isEmpty world.Scenarios then [] else showCluster world baseCounts
-    showBase world baseCounts @ cluster
 
-let rec run (world: World) (prog: Program) : World option =
+let saveDisplay (scope: Scope) (now: World) (n: int) : string =
+    let grid (w: World) : Plot.MapGrid =
+        { Catchments = computeCatchments w
+          Sites = List.map (fun s -> s.Pos) w.Sites
+          Blocked = isBlocked w }
+    let beforeGrid =
+        match scope.Before with
+        | Some before -> [ grid before ]
+        | None -> []
+    Plot.savePng n (beforeGrid @ [ grid now ])
+
+
+let rec runIn (scope: Scope) (world: World) (prog: Program) : World option =
     match prog with
     | [] -> Some world
+    | WhatIf body :: rest ->
+        let inner = { Before = Some world; EntryPath = scope.Path; Path = scope.Path }
+        match runIn inner world body with
+        | None -> None                                   // error inside the block
+        | Some after -> runIn scope { world with Displays = after.Displays } rest
     | stmt :: rest ->
         match applyStatement world stmt with
-        | None -> None //stop at first error
+        | None -> None                                   // stop at the first error
         | Some world' ->
             match stmt with
             | Display ->
-                List.iter (printfn "%s") (display world')
-                run { world' with Scenarios = [] } rest
-            | _ -> run world' rest
+                List.iter (printfn "%s") (display scope world')
+                let n = world'.Displays + 1
+                printfn "Map saved to %s" (saveDisplay scope world' n)
+                runIn scope { world' with Displays = n } rest
+            | _ when scope.Before.IsSome ->              // inside a block: remember the change
+                runIn { scope with Path = scope.Path @ [ describe stmt ] } world' rest
+            | _ -> runIn scope world' rest
+
+// run a whole program (or one REPL line), starting outside any block
+let run (world: World) (prog: Program) : World option = runIn topScope world prog

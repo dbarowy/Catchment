@@ -4,14 +4,21 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>cs334_project_cbo1</RootNamespace>
+    <!-- the test project lives in test/; keep its files out of this project -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);test/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="AST.fs" />
     <Compile Include="Combinator.fs" />
     <Compile Include="Parser.fs" />
+    <Compile Include="Plot.fs" />
     <Compile Include="Evaluator.fs" />
     <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
   </ItemGroup>
 
 </Project>

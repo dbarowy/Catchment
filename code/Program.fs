@@ -5,20 +5,30 @@ open Evaluator
 open AST
 
 
-let rec printLines (lines: string list) : unit =
-    match lines with
-    | [] -> ()
-    | line :: rest ->
-        printfn "%s" line
-        printLines rest
+// how many WHATIF blocks this line opens, minus how many it closes with END
+let depthChange (line: string) : int =
+    let words = line.Split([| ' '; '\t' |], StringSplitOptions.RemoveEmptyEntries) |> List.ofArray
+    List.length (List.filter ((=) "WHATIF") words) - List.length (List.filter ((=) "END") words)
+
+
+let rec readBlock (text: string) (depth: int) : string option =
+    if depth <= 0 then Some text
+    else
+        printf ".. "
+        match Console.ReadLine() with
+        | null -> None
+        | line -> readBlock (text + "\n" + line) (depth + depthChange line)
 
 let rec repl (world: World) : unit =
     printf ">> "
     match  Console.ReadLine() with
     |null | "exit" -> ()
     |"" -> repl world
-    |line -> 
-        match parse line with 
+    |first ->
+      match readBlock first (depthChange first) with
+      |None -> ()
+      |Some line ->
+        match parse line with
         |Some prog->
             match run world prog with // run applies the line; DISPLAY prints
             |None ->
