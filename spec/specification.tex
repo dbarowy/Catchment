@@ -131,7 +131,7 @@ ADD site B AT (30, 8)
 
 DISPLAY
 \end{Verbatim}
-Catchment prints a map that marks each square with the site that serves it, and reports how many people each site serves. It also saves the same map as a picture, with one color per site.
+Catchment reports how many people each site serves. It also saves a map as a picture, with each square colored by the site that serves it.
  
 
 \medskip
@@ -151,7 +151,7 @@ WHATIF
   DISPLAY
 END
 \end{Verbatim}
-The \texttt{DISPLAY} inside the \texttt{WHATIF} block prints a map with one letter per hospital for the plan as it was before the block, marking each square with the hospital that serves it and the lake with \texttt{\#}, and reports how many people each hospital serves. It then shows the same plan with hospital Northside added, and how many people would switch to it. Both maps are also saved side by side in one picture. After \texttt{END}, Northside is gone again.
+The \texttt{DISPLAY} inside the \texttt{WHATIF} block reports how many people each hospital serves in the plan as it was before the block. It then reports the same plan with hospital Northside added, and how many people would switch to it. Both plans are also saved side by side in one picture, with each square colored by the hospital that serves it and the lake in gray. After \texttt{END}, Northside is gone again.
  
 
 \medskip
@@ -180,12 +180,15 @@ END
 
 DISPLAY
 \end{Verbatim}
-The first \texttt{DISPLAY} compares the base plan with the plan that has Northside. The second asks whether Eastside is still worth building once Northside exists, so it compares the plan with Northside against the same plan with Eastside added. It shows that Eastside would serve 1450 people, most of them taken from Northside. The third compares the plan with Northside against the same plan with a road closed, and shows that Northside would serve 130 fewer people, because the cells under the road are blocked. The last \texttt{DISPLAY} is outside every block, so it shows only the base plan again.
+The first \texttt{DISPLAY} compares the base plan with the plan that has Northside. The second asks whether Eastside is still worth building once Northside exists, so it compares the plan with Northside against the same plan with Eastside added. It shows that Eastside would serve 1450 people, most of them taken from Northside. The third compares the plan with Northside against the same plan with a road closed, and shows that Northside would serve 130 fewer people, because the cells under the road are blocked. The last \texttt{DISPLAY} is outside every block, so it shows only the base plan again. Figure~\ref{fig:whatif-tree} in the WHATIF section shows this program as a tree.
  
 
 \medskip
-\textbf{Example 4. Interactive mode.} Running \texttt{dotnet run} with no file starts interactive mode. Statements are typed one at a time at the \texttt{>>} prompt, and each one takes effect straight away. A line with an error is skipped, and the plan stays as it was. After \texttt{WHATIF}, the prompt changes to \texttt{..} until the block's \texttt{END}, and then the whole block runs. This is a short session.
+\textbf{Example 4. Interactive mode.} Running \texttt{dotnet run} with no file starts interactive mode. Catchment first prints a short welcome that says how to get help and how to quit. Typing \texttt{help} lists every statement, and typing \texttt{exit} or pressing Ctrl-D ends the session. Statements are typed one at a time at the \texttt{>>} prompt, and each one takes effect straight away. A line with an error is skipped, and the plan stays as it was. After \texttt{WHATIF}, the prompt changes to \texttt{..} until the block's \texttt{END}, and then the whole block runs. This is a short session.
 \begin{Verbatim}[xleftmargin=2em]
+Catchment interactive mode
+Type a statement, e.g. GRID 10 BY 10, and press Enter.
+Type 'help' for the list of statements, or 'exit' to quit (Ctrl-D also works).
 >> GRID 12 BY 6
 >> POPULATION 10 PER CELL
 >> ADD clinic A AT (1, 1)
@@ -193,13 +196,6 @@ The first \texttt{DISPLAY} compares the base plan with the plan that has Northsi
 Error: B at (20, 3) is outside the 12 by 6 grid
 >> ADD clinic B AT (10, 4)
 >> DISPLAY
-aaaaaaaabbbb
-aAaaaaaabbbb
-aaaaaaabbbbb
-aaaaaabbbbbb
-aaaaabbbbbBb
-aaaaabbbbbbb
-
 A = clinic A (red), serves 390 people
 B = clinic B (green), serves 330 people
 Map saved to map1.png
@@ -208,24 +204,10 @@ Map saved to map1.png
 .. DISPLAY
 .. END
 Base plan
-aaaaaaaabbbb
-aAaaaaaabbbb
-aaaaaaabbbbb
-aaaaaabbbbbb
-aaaaabbbbbBb
-aaaaabbbbbbb
-
 A = clinic A (red), serves 390 people
 B = clinic B (green), serves 330 people
 
 What if: + clinic C at (6, 0)
-aaaaccCcccbb
-aAaaaccccbbb
-aaaaacccbbbb
-aaaaaccbbbbb
-aaaaabbbbbBb
-aaaaabbbbbbb
-
 A = clinic A (red), serves 290 people   (-100)
 B = clinic B (green), serves 280 people   (-50)
 C = clinic C (blue), serves 150 people   (new)
@@ -252,15 +234,20 @@ Catchment is built around the relationship between people,
    
 \subsection*{Formal Syntax} 
 
-Primitives and Combining forms may be separated by any
- amount of whitespace, including newlines. Whitespace is
- not shown in the rules.
+Whitespace is part of the rules. \texttt{<ws>} is one or more
+ spaces, tabs or newlines, and \texttt{<ows>} is optional whitespace.
+ Words inside a statement need at least one space between them, but
+ statements may follow each other with or without whitespace. Inside
+ a coordinate, whitespace is allowed anywhere. In these rules
+ \texttt{x+} means one or more \texttt{x}, and \texttt{""}
+ means nothing.
  
 
 \begin{Verbatim}[xleftmargin=2em]
 
-<program>    ::= <statement> 
-               | <statement> <program>
+<program>    ::= <ows> <body>
+<body>       ::= <statement> <ows>
+               | <statement> <ows> <body>
 
 <statement>  ::= <grid>
                | <population>
@@ -269,11 +256,12 @@ Primitives and Combining forms may be separated by any
                | <whatif>
                | <display>
 
-<grid>       ::= "GRID" <number> "BY" <number>
-<population> ::= "POPULATION" <number> "PER"␣"CELL"
-<add>        ::= "ADD" <type> <name> "AT" <coord>
-<block>      ::= "BLOCK" <name> "AT" <coord> "RADIUS" <number>
-<whatif>     ::= "WHATIF" <inner>+ "END"
+<grid>       ::= "GRID" <ws> <number> <ws> "BY" <ws> <number>
+<population> ::= "POPULATION" <ws> <number> <ws> "PER" <ws> "CELL"
+<add>        ::= "ADD" <ws> <type> <ws> <name> <ws> "AT" <ws> <coord>
+<block>      ::= "BLOCK" <ws> <name> <ws> "AT" <ws> <coord>
+                 <ws> "RADIUS" <ws> <number>
+<whatif>     ::= "WHATIF" <ws> (<inner> <ows>)+ "END"
 <inner>      ::= <population>
                | <add>
                | <block>
@@ -281,13 +269,16 @@ Primitives and Combining forms may be separated by any
                | <display>
 <display>    ::= "DISPLAY"
 
-<coord>      ::= "(" <number> "," <number> ")"
+<coord>      ::= "(" <ows> <number> <ows> "," <ows> <number> <ows> ")"
 <type>       ::= "site" | "clinic" | "hospital" | "school"
 <name>       ::= <letter>+
-<letter>     ::=  a | ... | z | A | ... | Z
+<letter>     ::= a | ... | z | A | ... | Z
 <number>     ::= <digit>+
 <digit>      ::= 0 | 1 | ... | 9
 
+<ws>         ::= <space>+
+<ows>        ::= <ws> | ""
+<space>      ::= " " | tab | newline
 \end{Verbatim}
   
 
@@ -304,7 +295,7 @@ Primitives and Combining forms may be separated by any
 
 \subsubsection*{Coordinate {\normalfont\itshape (primitive)}}
 \begin{description}[font=\normalfont\itshape]
-  \item[Syntax] \texttt{"(" <number> "," <number> ")"}, for example \texttt{(5, 3)}.
+  \item[Syntax] \texttt{"(" <number> "," <number> ")"}, for example \texttt{(5, 3)}. Whitespace may go anywhere inside the brackets, so \texttt{(5,3)} and \texttt{( 5 , 3 )} mean the same cell.
   \item[Abstract syntax] \texttt{Coord}, which is \texttt{int * int}. It is used inside \texttt{Add} (a site's position) and \texttt{Block} (a block's center).
   \item[Prec./Assoc.] n/a. A coordinate is a fixed pattern with no operators.
   \item[Meaning] A coordinate names one grid cell $(x, y)$. Both numbers are F\# \texttt{int}s (32-bit). Coordinates are counted from 0. The $x$ value goes left to right and the $y$ value goes top to bottom, so $(0, 0)$ is the top-left cell of the map. The grammar only allows digits, so a coordinate is never negative. A coordinate is only valid inside the grid, that is, when $0 \le x < \mathit{width}$ and $0 \le y < \mathit{height}$. Otherwise the statement that uses it fails with an error, for example \texttt{Error: A at (10, 3) is outside the 10 by 10 grid}.
@@ -335,7 +326,7 @@ Primitives and Combining forms may be separated by any
   \begin{enumerate}
     \item No \texttt{GRID} has been set yet. A grid can only be set once, because changing it could leave existing sites outside it.
     \item The width and the height are both at least 1.
-    \item The width and the height are both at most 200, so the map stays printable.
+    \item The width and the height are both at most 200, so the picture stays a reasonable size.
   \end{enumerate}
   If a check fails, Catchment prints why, for example \texttt{Error: grid size must be positive}, and the world is not changed.
 \end{description}
@@ -353,7 +344,7 @@ Primitives and Combining forms may be separated by any
   \item[Syntax] \texttt{"ADD" <type> <name> "AT" <coord>}, for example \texttt{ADD clinic A AT (1, 1)}.
   \item[Abstract syntax] \texttt{Add of string * Name * Coord}, holding the service type, the site's name, and its position. For the example above, the parser builds \texttt{Add ("clinic", "A", (1, 1))}.
   \item[Prec./Assoc.] n/a. \texttt{ADD} is a statement with no operators. Statements are evaluated one at a time, top to bottom.
-  \item[Meaning] \texttt{ADD} places a new service site on the grid. Evaluating it takes the current world and returns a new world whose list of sites has the new site added at the end. Sites are numbered in the order they are added, which gives each one its letter on the map (the first site is \texttt{A}, the second \texttt{B}, and so on). Each site then serves the cells it reaches first (see Evaluation). Before the site is added, Catchment makes these checks in order.
+  \item[Meaning] \texttt{ADD} places a new service site on the grid. Evaluating it takes the current world and returns a new world whose list of sites has the new site added at the end. Sites are numbered in the order they are added, which gives each one its letter and color in the report (the first site is \texttt{A}, the second \texttt{B}, and so on). Each site then serves the cells it reaches first (see Evaluation). Before the site is added, Catchment makes these checks in order.
   \begin{enumerate}
     \item A \texttt{GRID} has already been set.
     \item The type matches the plan's other sites (see Service type).
@@ -373,7 +364,33 @@ Primitives and Combining forms may be separated by any
   \item[Meaning] \texttt{WHATIF} asks ``what if we made these changes?'' without changing the plan outside the block. Evaluation is recursive. Catchment runs the statements of the block on a copy of the current world, using the same evaluator that runs the whole program, and a \texttt{WHATIF} inside the block does the same again on top of that copy. Statements inside a block follow all the usual rules, checked against the world inside the block. When \texttt{END} is reached, the copy is thrown away and the program continues with the world exactly as it was before the block. The only thing kept is the count of \texttt{DISPLAY}s, so picture numbers keep counting. If a statement in the block fails, the error is printed. In file mode the program stops, and in interactive mode the whole block is skipped. A block must contain at least one statement, and \texttt{GRID} is not allowed inside one, since the grid size cannot change.
  
 
-  A \texttt{DISPLAY} inside a block compares two worlds. The first is the world as it was when the innermost block began. It is titled \texttt{Base plan} if that block is at the top level, or \texttt{Before} followed by the earlier changes if it is nested. The second is the world at the \texttt{DISPLAY}, titled \texttt{What if} followed by every change made since the base plan. Existing sites show \texttt{(+N)} or \texttt{(-N)}, and new sites show \texttt{(new)}. The \texttt{(new)} count is exactly the number of people who would switch to that site. Because each nested block starts from the world of the block around it, nested blocks form a tree of scenarios. Two blocks next to each other are separate branches and never see each other's changes.
+  A \texttt{DISPLAY} inside a block compares two worlds. The first is the world as it was when the innermost block began. It is titled \texttt{Base plan} if that block is at the top level, or \texttt{Before} followed by the earlier changes if it is nested. The second is the world at the \texttt{DISPLAY}, titled \texttt{What if} followed by every change made since the base plan. Existing sites show \texttt{(+N)} or \texttt{(-N)}, and new sites show \texttt{(new)}. The \texttt{(new)} count is exactly the number of people who would switch to that site. Because each nested block starts from the world of the block around it, nested blocks form a tree of scenarios. Two blocks next to each other are separate branches and never see each other's changes. Figure~\ref{fig:whatif-tree} shows this for Example 3.
+  
+
+  \begin{figure}[H]
+    \centering
+    \begin{forest}
+      for tree={font=\ttfamily\small, align=center, parent anchor=south, child anchor=north, l sep=5mm, s sep=2mm}
+      [{Program\\\normalfont\itshape base plan $W_0$}
+        [{Grid, Population,\\Block, Add, Add}]
+        [{WhatIf\\\normalfont\itshape copy $W_1$ = $W_0$ + Northside}
+          [{Add\\Northside}]
+          [{Display\\\normalfont\itshape $W_0$ vs $W_1$}]
+          [{WhatIf\\\normalfont\itshape copy $W_2$ = $W_1$ + Eastside}
+            [{Add\\Eastside}]
+            [{Display\\\normalfont\itshape $W_1$ vs $W_2$}]
+          ]
+          [{WhatIf\\\normalfont\itshape copy $W_3$ = $W_1$ + road}
+            [{Block\\road}]
+            [{Display\\\normalfont\itshape $W_1$ vs $W_3$}]
+          ]
+        ]
+        [{Display\\\normalfont\itshape back on $W_0$}]
+      ]
+    \end{forest}
+    \caption{Example 3 as an abstract syntax tree. Each \texttt{WhatIf} runs its statements on a copy of the world around it. The two inner blocks both start from $W_1$, so neither one sees the other's change. After the outer \texttt{END} the copies are gone, so the last \texttt{Display} shows the base plan $W_0$ again.}
+    \label{fig:whatif-tree}
+  \end{figure}
 \end{description}
 
 \subsubsection*{BLOCK {\normalfont\itshape (combining form)}}
@@ -381,7 +398,7 @@ Primitives and Combining forms may be separated by any
   \item[Syntax] \texttt{"BLOCK" <name> "AT" <coord> "RADIUS" <number>}, for example \texttt{BLOCK lake AT (6, 4) RADIUS 2}.
   \item[Abstract syntax] \texttt{Block of Name * Coord * int}, holding the block's name, its center, and its radius. For the example above, the parser builds \texttt{Block ("lake", (6, 4), 2)}.
   \item[Prec./Assoc.] n/a. \texttt{BLOCK} is a statement with no operators.
-  \item[Meaning] \texttt{BLOCK} marks a circle of cells as impassable, such as a lake or a mountain. A cell $(x, y)$ is inside a block with center $(c_x, c_y)$ and radius $r$ when $(x - c_x)^2 + (y - c_y)^2 \le r^2$. Evaluating it returns a new world with the block added to its list of blocks. Blocked cells hold no people, are never served by any site, and are shown as \texttt{\#} on the map. Catchments spread around blocked cells, so a cell belongs to the site that is closest by walking distance, not by a straight line through the block. A cell that no site can reach at all is shown as \texttt{.} and is not counted. Before the block is added, Catchment makes these checks in order.
+  \item[Meaning] \texttt{BLOCK} marks a circle of cells as impassable, such as a lake or a mountain. A cell $(x, y)$ is inside a block with center $(c_x, c_y)$ and radius $r$ when $(x - c_x)^2 + (y - c_y)^2 \le r^2$. Evaluating it returns a new world with the block added to its list of blocks. Blocked cells hold no people, are never served by any site, and are shown in gray in the picture. Catchments spread around blocked cells, so a cell belongs to the site that is closest by walking distance, not by a straight line through the block. A cell that no site can reach at all is shown in white and is not counted. Before the block is added, Catchment makes these checks in order.
   \begin{enumerate}
     \item A \texttt{GRID} has already been set.
     \item The center is inside the grid (see Coordinate).
@@ -397,7 +414,7 @@ Primitives and Combining forms may be separated by any
   \item[Syntax] \texttt{"DISPLAY"}.
   \item[Abstract syntax] \texttt{Display}, a node with no fields.
   \item[Prec./Assoc.] n/a. \texttt{DISPLAY} is a single keyword.
-  \item[Meaning] \texttt{DISPLAY} prints the results so far. It needs a \texttt{GRID}, otherwise it fails with \texttt{Error: DISPLAY needs a GRID}. Outside every \texttt{WHATIF} block, it computes the catchments of the current plan (see Evaluation) and prints them as a text map, followed by one line per site with its color and the number of people it serves. Inside a block, it first does this for the world as it was when the innermost block began, and then for the world now, adding each site's change in people served (see WHATIF). It also saves the maps as a picture file named \texttt{map}$n$\texttt{.png}, where $n$ counts the \texttt{DISPLAY}s in the run, and prints the file name. Inside a block the picture holds both maps side by side, the earlier world on the left. \texttt{DISPLAY} does not change the world, so it can be used as often as needed, and each one shows the plan as it is at that point in the program.
+  \item[Meaning] \texttt{DISPLAY} prints the results so far. It needs a \texttt{GRID}, otherwise it fails with \texttt{Error: DISPLAY needs a GRID}. Outside every \texttt{WHATIF} block, it computes the catchments of the current plan (see Evaluation) and prints one line per site with its color and the number of people it serves. Inside a block, it first does this for the world as it was when the innermost block began, and then for the world now, adding each site's change in people served (see WHATIF). It also saves the maps as a picture file named \texttt{map}$n$\texttt{.png}, where $n$ counts the \texttt{DISPLAY}s in the run, and prints the file name. Inside a block the picture holds both maps side by side, the earlier world on the left. \texttt{DISPLAY} does not change the world, so it can be used as often as needed, and each one shows the plan as it is at that point in the program.
 \end{description}
 
 \subsubsection*{Program {\normalfont\itshape (combining form)}}
@@ -421,8 +438,8 @@ Primitives and Combining forms may be separated by any
 
 \textbf{Input and output}
 \begin{itemize}
-  \item Input. In file mode, Catchment reads a program file (\texttt{dotnet run -- plan.txt}). In interactive mode (\texttt{dotnet run} with no file), statements are typed one line at a time at a \texttt{>>} prompt, and \texttt{exit} ends the session. After a line that opens a \texttt{WHATIF} block, the prompt changes to \texttt{..} and Catchment keeps reading lines until every \texttt{WHATIF} has its \texttt{END}. Then the whole block runs at once.
-  \item Output. Each \texttt{DISPLAY} prints a text map and a report. On the map, an uppercase letter is a site, a lowercase letter is a cell served by that site, \texttt{\#} is a blocked cell, and \texttt{.} is a cell no site can reach. The report lists each site's color and how many people it serves.
+  \item Input. In file mode, Catchment reads a program file (\texttt{dotnet run -- plan.txt}). In interactive mode (\texttt{dotnet run} with no file), Catchment first prints a welcome message, and then statements are typed one line at a time at a \texttt{>>} prompt. Typing \texttt{help} lists every statement without changing the plan, and \texttt{exit} or Ctrl-D ends the session. After a line that opens a \texttt{WHATIF} block, the prompt changes to \texttt{..} and Catchment keeps reading lines until every \texttt{WHATIF} has its \texttt{END}. Then the whole block runs at once.
+  \item Output. Each \texttt{DISPLAY} prints a report. The report lists each site's letter, color and how many people it serves. The map itself is only drawn in the picture, so the terminal stays short even for a large grid.
   \item Picture. Each \texttt{DISPLAY} also saves a PNG image, \texttt{map1.png} for the first \texttt{DISPLAY}, \texttt{map2.png} for the second, and so on. In the picture, each site's area has its own color, the site's own cell is black, blocked cells are gray, and cells no site can reach are white. For a \texttt{DISPLAY} inside a \texttt{WHATIF} block, the world from the start of the innermost block is on the left and the world now is on the right. Picture numbers keep counting through blocks. The image is drawn with the SixLabors.ImageSharp library from NuGet. Numbering starts again at 1 each time Catchment is started, so a new run replaces the files of the last one.
 \end{itemize}
 
@@ -442,76 +459,14 @@ WHATIF
   DISPLAY
 END
 \end{Verbatim}
-Catchment prints this output. The text maps show the same thing as the picture in Figure~\ref{fig:example-map}.
+Catchment prints this output. Figure~\ref{fig:example-map} shows the picture it saves.
 \begin{Verbatim}[xleftmargin=2em]
 Base plan
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaAaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaabbbbbbbbbbbbbBbbbbbbbbb
-aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaab#bbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaa#####bbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaa#######bbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaa#######bbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaa#########bbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaacc#######ccbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaccc#######cccbbbbbbbbbbbbbbb
-aaaaaaaaaaaccccc#####cccccbbbbbbbbbbbbbb
-aaaaaaaaaacccccccc#ccccccccbbbbbbbbbbbbb
-aaaaaaaaacccccccccccccccccccbbbbbbbbbbbb
-aaaaaaaacccccccccccccccccccccbbbbbbbbbbb
-aaaaaaacccccccccccccccccccccccbbbbbbbbbb
-aaaaaacccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-ccccccccccccccccccccCccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-
 A = hospital Riverside (red), serves 3440 people
 B = hospital Hilltop (green), serves 3940 people
 C = hospital Lakeside (blue), serves 4130 people
 
 What if: + hospital Northside at (25, 18)
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaAaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaabbbbbbbbbbbbbBbbbbbbbbb
-aaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaaab#bbbbbbbbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaaa#####dddddbbbbbbbbbbbbbb
-aaaaaaaaaaaaaaa#######dddddbbbbbbbbbbbbb
-aaaaaaaaaaaaaaa#######ddddddbbbbbbbbbbbb
-aaaaaaaaaaaaaa#########ddddddbbbbbbbbbbb
-aaaaaaaaaaaaacc#######ddddddddbbbbbbbbbb
-aaaaaaaaaaaaccc#######dddddddddddddddddd
-aaaaaaaaaaaccccc#####ddddddddddddddddddd
-aaaaaaaaaacccccccc#ddddddDdddddddddddddd
-aaaaaaaaaccccccccccccddddddddddddddddddd
-aaaaaaaaccccccccccccccdddddddddddddddddd
-aaaaaaaccccccccccccccccddddddddddddddddd
-aaaaaaccccccccccccccccccdddddddddddddddd
-cccccccccccccccccccccccccddddddddddddddd
-cccccccccccccccccccccccccccccccccccccccc
-ccccccccccccccccccccCccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-cccccccccccccccccccccccccccccccccccccccc
-
 A = hospital Riverside (red), serves 3440 people   (+0)
 B = hospital Hilltop (green), serves 2910 people   (-1030)
 C = hospital Lakeside (blue), serves 3430 people   (-700)
@@ -527,13 +482,6 @@ Adding hospital Northside would take 1030 people from Hilltop and 700 from Lakes
 \end{figure}
  
 
-\textbf{Errors}
-\begin{itemize}
-  \item Interactive mode. If a line has a syntax error or breaks a rule, Catchment prints a message, skips that line, and keeps the world as it was before the line. The user can then type a corrected line.
-  \item File mode. Catchment stops at the first error and prints a message. Output from any \texttt{DISPLAY} before the error has already been printed, and nothing after the error runs.
-\end{itemize}
-Internally, applying a statement returns a \texttt{World option}. \texttt{None} tells the caller that a check failed, but not why. So Catchment prints the reason at the spot where the check fails, for example \texttt{Error: GRID must come before ADD}, and then returns \texttt{None}.
- 
 
 \subsection*{Remaining Work}
 

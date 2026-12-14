@@ -24,6 +24,16 @@ let rec repl (world: World) : unit =
     match  Console.ReadLine() with
     |null | "exit" -> ()
     |"" -> repl world
+    |"help" ->
+        printfn "Statements:"
+        printfn "  GRID <w> BY <h>                        set the grid size (once)"
+        printfn "  POPULATION <n> PER CELL                people in every cell"
+        printfn "  ADD <type> <name> AT (<x>, <y>)        type is site, clinic, hospital or school"
+        printfn "  BLOCK <name> AT (<x>, <y>) RADIUS <r>  mark cells nobody can cross"
+        printfn "  WHATIF ... END                         try changes without keeping them"
+        printfn "  DISPLAY                                print the map and report"
+        printfn "Commands: help, exit"
+        repl world
     |first ->
       match readBlock first (depthChange first) with
       |None -> ()
@@ -42,6 +52,9 @@ let rec repl (world: World) : unit =
 [<EntryPoint>]
 let main args =
     if args.Length = 0 then
+        printfn "Catchment interactive mode"
+        printfn "Type a statement, e.g. GRID 10 BY 10, and press Enter."
+        printfn "Type 'help' for the list of statements, or 'exit' to quit (Ctrl-D also works)."
         repl emptyWorld
         0
     elif args.Length <> 1 || not (IO.File.Exists args[0]) then

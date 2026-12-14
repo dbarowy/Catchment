@@ -1,0 +1,22 @@
+GRID 40 BY 30
+POPULATION 10 PER CELL
+BLOCK lake AT (18, 14) RADIUS 4
+ADD hospital Riverside AT (5, 5)
+ADD hospital Hilltop AT (30, 8)
+
+WHATIF
+  ADD hospital Northside AT (25, 18)
+  DISPLAY
+
+  WHATIF
+    ADD hospital Eastside AT (35, 25)
+    DISPLAY
+  END
+
+  WHATIF
+    BLOCK road AT (25, 22) RADIUS 2
+    DISPLAY
+  END
+END
+
+DISPLAY

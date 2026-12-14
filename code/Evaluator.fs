@@ -105,26 +105,6 @@ let countPeople (world: World) (catchments: int[,]) : (Site * int) list =
             (site, cells * world.PopPerCell) :: count (i + 1) rest
     count 0 world.Sites
 
-let cellChar (world: World) (catchments: int[,]) (x: int) (y: int) : char =
-    let i = catchments[x, y]
-    if isBlocked world (x, y) then '#'
-    elif i = -1 then '.'
-    else
-        let letter = char (int 'A' + i)          // 0 → 'A', 1 → 'B', ...
-        if List.exists (fun s -> s.Pos = (x, y)) world.Sites then letter
-        else System.Char.ToLower letter
-
-let renderMap (world: World) (catchments: int[,]) : string list =
-    let rec rowChars (x: int) (y: int) : char list =
-        if x >= world.Width then []
-        else cellChar world catchments x y :: rowChars (x + 1) y
-
-    let rec rows (y: int) : string list =
-        if y >= world.Height then []
-        else System.String (Array.ofList (rowChars 0 y)) :: rows (y + 1)
-
-    rows 0
-
 let legendLines (counts: (Site * int) list) (note: Site -> int -> string) : string list =
     counts
     |> List.mapi (fun i (site, people) ->
@@ -146,7 +126,7 @@ let describe (stmt: Statement) : string =
 
 let showWorld (title: string list) (w: World) (note: Site -> int -> string) : string list =
     let catchments = computeCatchments w
-    title @ renderMap w catchments @ [ "" ] @ legendLines (countPeople w catchments) note
+    title @ legendLines (countPeople w catchments) note
 
 
 let display (scope: Scope) (now: World) : string list =

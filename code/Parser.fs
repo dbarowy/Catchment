@@ -14,7 +14,12 @@ let ptype : Parser<string> =
     pstr "site" <|> pstr "clinic" <|> pstr "hospital" <|> pstr "school" <!> "type"
 
 let pcoord : Parser<int * int> =
-    pbetween (pchar '(') (pseq (pleft pnumber (pright (pchar ',') pws0)) pnumber id) (pchar ')') <!> "coord"
+    // whitespace is allowed anywhere inside the brackets: ( 1 , 1 )
+    pbetween (pleft (pchar '(') pws0)
+             (pseq (pleft pnumber (pright pws0 (pright (pchar ',') pws0)))
+                   (pleft pnumber pws0)
+                   id)
+             (pchar ')') <!> "coord"
 
 //statement
 let pgrid : Parser<Statement> =
